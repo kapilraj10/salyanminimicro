@@ -1,0 +1,206 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+  COUNTER_STAFF
+  DRIVER
+  CONDUCTOR
+}
+
+enum FuelType {
+  DIESEL
+  PETROL
+  EV
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  REFUNDED
+}
+
+enum PaymentMethod {
+  CASH
+  ESEWA
+  KHALTI
+  FONEPAY
+  CONNECTIPS
+  BANK
+}
+
+enum VehicleType {
+  MINI
+  MICRO
+  HIACE
+  BUS
+}
+
+enum TripStatus {
+  SCHEDULED
+  DEPARTED
+  COMPLETED
+  CANCELLED
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  phone        String    @unique
+  email        String?   @unique
+  passwordHash String
+  role         Role      @default(CUSTOMER)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  bookings     Booking[]
+}
+
+model Route {
+  id              String   @id @default(cuid())
+  origin          String
+  destination     String
+  distanceKm      Int?
+  durationMinutes Int
+  baseFare        Int
+  /// Intermediate stops in travel order.
+  stops           String[] @default([])
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  trips           Trip[]
+
+  @@unique([origin, destination])
+}
+
+model Vehicle {
+  id           String      @id @default(cuid())
+  plateNumber  String      @unique
+  type         VehicleType @default(MICRO)
+  seatCapacity Int
+  name         String?
+  isAC         Boolean     @default(false)
+  fuelType     FuelType    @default(DIESEL)
+  driverName   String?
+  driverPhone  String?
+  conductorName  String?
+  conductorPhone String?
+  /// Photo stored on the drive API (shown in "Our vehicles" on the website).
+  imageUrl       String?
+  imageMediaId   String?
+  isActive     Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  trips        Trip[]
+}
+
+model Trip {
+  id          String        @id @default(cuid())
+  routeId     String
+  vehicleId   String
+  departureAt DateTime
+  fare        Int
+  status      TripStatus    @default(SCHEDULED)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  route       Route         @relation(fields: [routeId], references: [id])
+  vehicle     Vehicle       @relation(fields: [vehicleId], references: [id])
+  bookings    Booking[]
+  seats       BookingSeat[]
+
+  @@index([routeId, departureAt])
+}
+
+model Booking {
+  id             String        @id @default(cuid())
+  ticketCode     String        @unique
+  tripId         String
+  userId         String?
+  passengerName  String
+  passengerPhone String
+  totalAmount    Int
+  status         BookingStatus @default(CONFIRMED)
+  paymentStatus  PaymentStatus @default(UNPAID)
+  paymentMethod  PaymentMethod?
+  /// Gateway transaction id or counter receipt number.
+  paymentRef     String?
+  paidAt         DateTime?
+  cancelReason   String?
+  cancelledAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  trip           Trip          @relation(fields: [tripId], references: [id])
+  user           User?         @relation(fields: [userId], references: [id])
+  seats          BookingSeat[]
+}
+
+/// One row per occupied seat. The unique (tripId, seatNumber) pair is what
+/// prevents two bookings from taking the same seat; rows are deleted on cancel.
+model BookingSeat {
+  id         String  @id @default(cuid())
+  bookingId  String
+  tripId     String
+  seatNumber Int
+  booking    Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  trip       Trip    @relation(fields: [tripId], references: [id])
+
+  @@unique([tripId, seatNumber])
+}
+
+enum ImagePlacement {
+  HERO
+  GALLERY
+  VEHICLE
+  OTHER
+}
+
+/// Website images. The file lives on the drive API; we keep its id (to delete it) and public URL.
+model SiteImage {
+  id        String         @id @default(cuid())
+  title     String
+  caption   String?
+  placement ImagePlacement @default(GALLERY)
+  sortOrder Int            @default(0)
+  isActive  Boolean        @default(true)
+  mediaId   String         @unique
+  url       String
+  mimeType  String
+  size      Int
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([placement, isActive, sortOrder])
+}
+
+model Counter {
+  id            String   @id @default(cuid())
+  name          String
+  location      String
+  phone         String?
+  contactPerson String?
+  openingHours  String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+/// Key/value site settings (company profile, policies, ...). Value is JSON.
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}

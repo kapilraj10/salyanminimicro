@@ -38,13 +38,13 @@ export function PopularRoutes() {
               <ArrowRight className="size-5 text-primary" aria-hidden="true" />
               <span>{placeLabel(r.destination, t, true)}</span>
             </div>
-            <div className="flex gap-4 text-[15px] text-subtle">
+            <div className="flex gap-4 text-base text-subtle">
               <span>{t.routes.time} {t.results.duration(n(Math.round(r.durationMinutes / 6) / 10))}</span>
               {r._count && <span>{t.routes.dailyTrips(n(r._count.trips))}</span>}
             </div>
             <div className="flex items-center justify-between border-t border-line-soft pt-3">
               <span className="text-xl font-extrabold text-primary">{t.common.rs} {n(r.baseFare)}</span>
-              <span className="text-[15px] font-bold text-cta">{t.routes.viewSeats}</span>
+              <span className="text-base font-bold text-primary">{t.routes.viewSeats}</span>
             </div>
           </Link>
         ))}

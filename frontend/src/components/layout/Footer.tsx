@@ -14,14 +14,14 @@ export function Footer() {
       <div className="mx-auto grid max-w-[1200px] grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-7 px-4 pt-12 pb-6 sm:px-6">
         <div className="flex flex-col gap-2.5">
           <span className="text-xl font-extrabold text-white">{t.brand.name}</span>
-          <p className="m-0 text-[15px] leading-relaxed">
+          <p className="m-0 text-base leading-relaxed">
             {t.footer.committee}
             <br />
             {t.footer.regNo}
           </p>
         </div>
 
-        <div className="flex flex-col gap-2 text-[15px]">
+        <div className="flex flex-col gap-2 text-base">
           <span className="text-base font-bold text-white">{t.footer.links}</span>
           <Link href="/#routes" className={linkClass}>{t.nav.routes}</Link>
           <Link href="/#vehicles" className={linkClass}>{t.nav.vehicles}</Link>
@@ -30,14 +30,14 @@ export function Footer() {
           <Link href="/#about" className={linkClass}>{t.nav.about}</Link>
         </div>
 
-        <div className="flex flex-col gap-2 text-[15px]">
+        <div className="flex flex-col gap-2 text-base">
           <span className="text-base font-bold text-white">{t.footer.policy}</span>
           <a href="#cancel" className={linkClass}>{t.footer.cancelPolicy}</a>
           <a href="#terms" className={linkClass}>{t.footer.terms}</a>
           <a href="#privacy" className={linkClass}>{t.footer.privacy}</a>
         </div>
 
-        <div className="flex flex-col gap-2 text-[15px]">
+        <div className="flex flex-col gap-2 text-base">
           <span className="text-base font-bold text-white">{t.footer.counters}</span>
           <span>{t.footer.mainCounter}</span>
           <span>{t.footer.branchCounter}</span>
@@ -51,7 +51,7 @@ export function Footer() {
         </div>
       </div>
 
-      <div className="mx-auto flex max-w-[1200px] flex-wrap justify-between gap-2 border-t border-footer-line px-4 pt-4 pb-7 text-sm sm:px-6">
+      <div className="mx-auto flex max-w-[1200px] flex-wrap justify-between gap-2 border-t border-footer-line px-4 pt-4 pb-7 text-base sm:px-6">
         <span>{t.footer.copyright(t.footer.year)}</span>
         <span>{CONTACT.website}</span>
       </div>

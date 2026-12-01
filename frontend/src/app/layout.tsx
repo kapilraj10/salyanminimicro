@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import { Mukta, Geist } from "next/font/google";
+import { Mukta } from "next/font/google";
 import { AppProviders } from "@/components/providers/AppProviders";
 import "./globals.css";
 import { cn } from "@/lib/utils";
-
-const geist = Geist({subsets:['latin'],variable:'--font-geist'});
 
 const mukta = Mukta({
   variable: "--font-mukta",
@@ -20,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={cn("h-full", "antialiased", mukta.variable, "font-sans", geist.variable)}>
+    <html lang="en" className={cn("h-full", "antialiased", mukta.variable, "font-sans")}>
       <body className="min-h-full flex flex-col font-sans">
         <AppProviders>{children}</AppProviders>
       </body>

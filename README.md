@@ -3,6 +3,7 @@
 ```
 salyanminimicro/
 ├── frontend/   Next.js 16 app (customer site + admin panel)  → http://localhost:3000
+├── mobile/     React Native (Expo) customer app — see mobile/README.md
 └── backend/    Express 5 + Prisma 7 + PostgreSQL API         → http://localhost:5000/api
 ```
 

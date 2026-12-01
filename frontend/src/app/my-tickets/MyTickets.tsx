@@ -50,14 +50,14 @@ function TicketList() {
                   {placeLabel(b.trip.route.destination, t, true)}
                 </span>
                 <span className="text-body">{formatDateTime(b.trip.departureAt)}</span>
-                <span className="text-sm text-subtle">
+                <span className="text-base text-subtle">
                   {b.trip.vehicle.type} · {b.trip.vehicle.plateNumber}
                 </span>
-                <span className="text-sm text-body">
+                <span className="text-base text-body">
                   {b.passengerName} · {t.booking.seats}: {b.seats.map((s) => n(s.seatNumber)).join(", ") || "—"}
                 </span>
                 <span className="font-extrabold text-primary">{t.common.rs} {n(b.totalAmount)}</span>
-                <span className={cn("w-fit rounded-full px-2.5 py-0.5 text-xs font-bold", cancelled ? "bg-help text-cta-dark" : "bg-tint text-primary")}>
+                <span className={cn("w-fit rounded-full px-2.5 py-0.5 text-base font-bold", cancelled ? "bg-help text-destructive" : "bg-tint text-primary")}>
                   {t.tickets.status[b.status]}
                 </span>
                 {!cancelled && upcoming && (
@@ -65,7 +65,7 @@ function TicketList() {
                     type="button"
                     disabled={cancel.isPending}
                     onClick={() => confirm(t.tickets.cancelConfirm) && cancel.mutate(b.id)}
-                    className="mt-1 w-fit cursor-pointer text-sm font-semibold text-cta underline"
+                    className="mt-1 w-fit cursor-pointer text-base font-semibold text-destructive underline"
                   >
                     {t.tickets.cancel}
                   </button>

@@ -23,7 +23,7 @@ export function Hero() {
 
   return (
     <section id="top" className="scroll-mt-32 bg-primary text-white">
-      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-10 px-4 pt-14 pb-[120px] sm:px-6">
+      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-10 px-4 pt-12 pb-[116px] sm:px-6 sm:pt-14">
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}

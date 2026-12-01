@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Bus,
   ChevronDown,
   Clock,
   Languages,
@@ -79,12 +79,12 @@ export function Navbar() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur transition-shadow",
-        scrolled && "shadow-[0_6px_20px_rgba(10,40,50,0.08)]",
+        "sticky top-0 z-40 border-b border-white/15 bg-primary backdrop-blur transition-shadow",
+        scrolled && "shadow-[0_6px_20px_rgba(18,37,74,0.22)]",
       )}
     >
       {/* Top contact bar */}
-      <div className="bg-primary-dark text-sm text-on-primary">
+      <div className="bg-primary-dark text-base text-on-primary">
         <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-2 px-4 py-1.5 sm:px-6">
           <span className="hidden items-center gap-1.5 sm:flex">
             <Clock className="size-4" aria-hidden="true" />
@@ -104,13 +104,18 @@ export function Navbar() {
         aria-label={t.nav.label}
         className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-4 py-3 sm:px-6"
       >
-        <Link href="/" className="group flex items-center gap-2.5 text-primary no-underline">
-          <span className="flex size-11 items-center justify-center rounded-[10px] bg-primary transition-transform group-hover:-rotate-3">
-            <Bus className="size-6 text-white" aria-hidden="true" />
-          </span>
-          <span className="flex flex-col leading-tight">
-            <span className="text-xl font-extrabold">{t.brand.name}</span>
-            <span className="text-[13px] text-subtle">{t.brand.tagline}</span>
+        <Link href="/" className="group flex items-center gap-2.5 text-white no-underline">
+          <Image
+            src="/salyan_logo_HD_transparent.png"
+            alt=""
+            width={60}
+            height={60}
+            priority
+            className="size-12 shrink-0 rounded-full bg-white object-contain sm:size-14"
+          />
+          <span className="flex min-w-0 flex-col leading-tight">
+            <span className="whitespace-nowrap text-base font-extrabold text-white sm:text-xl">{t.brand.name}</span>
+            <span className="hidden text-base text-white/80 sm:block">{t.brand.tagline}</span>
           </span>
         </Link>
 
@@ -122,8 +127,8 @@ export function Navbar() {
                 key={l.href}
                 href={l.href}
                 className={cn(
-                  "relative py-1 no-underline after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-cta after:transition-transform hover:text-primary hover:after:scale-x-100",
-                  active ? "font-bold text-primary after:scale-x-100" : "text-body",
+                  "relative py-1 no-underline after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-white after:transition-transform hover:text-white hover:after:scale-x-100",
+                  active ? "font-bold text-white after:scale-x-100" : "text-white/85",
                 )}
               >
                 {l.label}
@@ -137,7 +142,7 @@ export function Navbar() {
             type="button"
             onClick={toggleLanguage}
             aria-label={t.nav.switchLanguage}
-            className="flex h-11 cursor-pointer items-center gap-1.5 rounded-[10px] border border-field bg-white px-3.5 text-[15px] font-semibold text-body hover:bg-surface"
+            className="flex h-11 cursor-pointer items-center gap-1.5 rounded-[10px] border border-field bg-white px-3.5 text-base font-semibold text-body hover:bg-surface"
           >
             <Languages className="size-4" aria-hidden="true" />
             {language === "en" ? "नेपाली" : "English"}
@@ -145,8 +150,8 @@ export function Navbar() {
           <Link
             href="/my-tickets"
             className={cn(
-              "hidden h-11 items-center gap-1.5 rounded-[10px] border border-primary px-4 text-[15px] font-semibold text-primary no-underline hover:bg-tint sm:flex",
-              pathname === "/my-tickets" && "bg-tint",
+              "hidden h-11 items-center gap-1.5 rounded-[10px] border border-white/60 px-4 text-base font-semibold text-white no-underline hover:bg-white/10",
+              pathname === "/my-tickets" && "bg-white/15",
             )}
           >
             <Ticket className="size-4" aria-hidden="true" />
@@ -160,9 +165,9 @@ export function Navbar() {
                 onClick={() => setUserMenu((v) => !v)}
                 aria-haspopup="menu"
                 aria-expanded={userMenu}
-                className="flex h-11 cursor-pointer items-center gap-2 rounded-[10px] bg-primary pr-3 pl-1.5 text-[15px] font-bold text-white hover:bg-primary-dark"
+                className="flex h-11 cursor-pointer items-center gap-2 rounded-[10px] bg-white pr-3 pl-1.5 text-base font-bold text-primary hover:bg-surface"
               >
-                <span className="flex size-8 items-center justify-center rounded-lg bg-white/20 text-sm" aria-hidden="true">
+                <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-base" aria-hidden="true">
                   {initial}
                 </span>
                 <span className="max-w-[110px] truncate">{firstName}</span>
@@ -186,7 +191,7 @@ export function Navbar() {
                     type="button"
                     role="menuitem"
                     onClick={onLogout}
-                    className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2.5 text-left text-[15px] font-semibold text-cta hover:bg-surface"
+                    className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2.5 text-left text-base font-semibold text-destructive hover:bg-surface"
                   >
                     <LogOut className="size-4" aria-hidden="true" />
                     {t.auth.logout}
@@ -197,7 +202,7 @@ export function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="hidden h-11 items-center rounded-[10px] bg-primary px-[18px] text-[15px] font-bold text-white no-underline hover:bg-primary-dark hover:text-white sm:flex"
+              className="hidden h-11 items-center rounded-[10px] bg-white px-[18px] text-base font-bold text-primary no-underline hover:bg-surface sm:flex"
             >
               {t.nav.login}
             </Link>
@@ -216,16 +221,16 @@ export function Navbar() {
       </nav>
 
       {open && (
-        <div className="border-t border-line bg-white lg:hidden">
+        <div className="border-t border-white/15 bg-primary lg:hidden">
           <div className="mx-auto flex max-w-[1200px] flex-col px-4 py-2 sm:px-6">
             {user && (
-              <div className="flex items-center gap-3 border-b border-line-soft py-3 sm:hidden">
-                <span className="flex size-10 items-center justify-center rounded-lg bg-primary font-bold text-white" aria-hidden="true">
+              <div className="flex items-center gap-3 border-b border-white/15 py-3 sm:hidden">
+                <span className="flex size-10 items-center justify-center rounded-lg bg-white/15 font-bold text-white" aria-hidden="true">
                   {initial}
                 </span>
                 <span className="flex flex-col leading-tight">
-                  <span className="font-bold text-heading">{user.name}</span>
-                  <span className="text-sm text-subtle">{user.phone}</span>
+                  <span className="font-bold text-white">{user.name}</span>
+                  <span className="text-base text-white/80">{user.phone}</span>
                 </span>
               </div>
             )}
@@ -234,7 +239,7 @@ export function Navbar() {
                 key={l.href}
                 href={l.href}
                 onClick={() => setOpen(false)}
-                className="rounded-lg px-2 py-3 text-base font-medium text-body no-underline hover:bg-surface"
+                className="rounded-lg px-2 py-3 text-base font-medium text-white/90 no-underline hover:bg-white/10 hover:text-white"
               >
                 {l.label}
               </Link>
@@ -243,7 +248,7 @@ export function Navbar() {
               <Link
                 href="/admin"
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-2 rounded-lg px-2 py-3 text-base font-semibold text-primary no-underline hover:bg-surface"
+                className="flex items-center gap-2 rounded-lg px-2 py-3 text-base font-semibold text-white no-underline hover:bg-white/10"
               >
                 <ShieldCheck className="size-4" aria-hidden="true" />
                 {t.auth.admin}
@@ -253,7 +258,7 @@ export function Navbar() {
               <Link
                 href="/my-tickets"
                 onClick={() => setOpen(false)}
-                className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[10px] border border-primary font-semibold text-primary no-underline"
+                className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[10px] border border-white/60 font-semibold text-white no-underline"
               >
                 <Ticket className="size-4" aria-hidden="true" />
                 {t.nav.myTicket}
@@ -262,7 +267,7 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={onLogout}
-                  className="flex h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] bg-primary font-bold text-white"
+                  className="flex h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] bg-primary-dark font-bold text-white"
                 >
                   <LogOut className="size-4" aria-hidden="true" />
                   {t.auth.logout}
@@ -271,7 +276,7 @@ export function Navbar() {
                 <Link
                   href="/login"
                   onClick={() => setOpen(false)}
-                  className="flex h-11 flex-1 items-center justify-center rounded-[10px] bg-primary font-bold text-white no-underline hover:text-white"
+                  className="flex h-11 flex-1 items-center justify-center rounded-[10px] bg-white font-bold text-primary no-underline hover:bg-surface hover:text-primary"
                 >
                   {t.nav.login}
                 </Link>
@@ -300,7 +305,7 @@ function MenuLink({
       href={href}
       role="menuitem"
       onClick={onClick}
-      className="flex items-center gap-2.5 px-4 py-2.5 text-[15px] font-semibold text-body no-underline hover:bg-surface hover:text-primary"
+      className="flex items-center gap-2.5 px-4 py-2.5 text-base font-semibold text-body no-underline hover:bg-surface hover:text-primary"
     >
       <Icon className="size-4" aria-hidden="true" />
       {children}

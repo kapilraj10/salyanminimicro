@@ -26,7 +26,7 @@ type SearchValues = z.infer<typeof searchSchema>;
 
 const fieldClass =
   "h-[54px] w-full rounded-xl border border-field bg-white px-3.5 text-lg font-semibold text-ink focus:border-primary focus:outline-2 focus:outline-primary/30";
-const labelClass = "text-sm font-semibold text-subtle";
+const labelClass = "text-base font-semibold text-subtle";
 
 const ymd = (d: Date) => format(d, "yyyy-MM-dd");
 
@@ -112,7 +112,7 @@ export function SearchForm() {
             id="to"
             {...register("to")}
             aria-invalid={!!errors.to}
-            className={cn(fieldClass, errors.to && "border-cta")}
+            className={cn(fieldClass, errors.to && "border-destructive")}
           >
             {places.map((p) => (
               <option key={p} value={p}>{placeLabel(p, t)}</option>
@@ -127,19 +127,19 @@ export function SearchForm() {
             type="date"
             {...register("date")}
             aria-invalid={!!errors.date}
-            className={cn(fieldClass, errors.date && "border-cta")}
+            className={cn(fieldClass, errors.date && "border-destructive")}
           />
         </div>
 
         <button
           type="submit"
-          className="flex h-[54px] flex-[1_1_180px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-cta text-[19px] font-bold text-white hover:bg-cta-dark"
+          className="flex h-[54px] flex-[1_1_180px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary text-[19px] font-bold text-white hover:bg-primary-dark"
         >
           <Search className="size-5" strokeWidth={2.4} aria-hidden="true" />
           {t.search.submit}
         </button>
 
-        <div className="flex flex-[1_1_100%] flex-wrap items-center gap-2 text-sm text-subtle">
+        <div className="flex flex-[1_1_100%] flex-wrap items-center gap-2 text-base text-subtle">
           <span>{t.search.quickPick}</span>
           {quickPicks.map((q) => {
             const active = !!selectedDate && selectedDate === quickDates[q.offset];
@@ -150,7 +150,7 @@ export function SearchForm() {
                 onClick={() => pickDay(q.offset)}
                 aria-pressed={active}
                 className={cn(
-                  "h-9 cursor-pointer rounded-full border px-3.5 text-sm font-semibold",
+                  "h-10 cursor-pointer rounded-full border px-3.5 text-base font-semibold",
                   active
                     ? "border-primary bg-primary text-white"
                     : "border-field bg-white text-body hover:bg-surface",
@@ -163,7 +163,7 @@ export function SearchForm() {
         </div>
 
         {(errors.to || errors.date) && (
-          <p role="alert" className="m-0 flex-[1_1_100%] text-sm font-semibold text-cta">
+          <p role="alert" className="m-0 flex-[1_1_100%] text-base font-semibold text-destructive">
             {errors.to ? t.search.samePlaceError : t.search.dateError}
           </p>
         )}

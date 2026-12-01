@@ -5,44 +5,42 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  /* Geist for Latin text, Mukta for Devanagari (Nepali) glyphs. */
-  --font-sans: var(--font-geist), var(--font-mukta), system-ui, sans-serif;
+  --font-sans: var(--font-mukta), system-ui, sans-serif;
 
-  /* Brand tokens (Salyan Mini Micro). shadcn's primary uses the brand teal. */
-  --color-primary: #0f4c5c;
-  --color-primary-dark: #0a3540;
-  --color-cta: #c2410c;
-  --color-cta-dark: #9a3412;
-  --color-ink: #1b2428;
-  --color-heading: #0f2a33;
-  --color-body: #33424a;
-  --color-subtle: #55646a;
+  --color-primary: #203f75;
+  --color-primary-dark: #12254a;
+  --color-cta: #203f75;
+  --color-cta-dark: #12254a;
+  --color-ink: #1f2430;
+  --color-heading: #12254a;
+  --color-body: #1f2430;
+  --color-subtle: #586274;
   --color-accent: var(--accent);
   --color-muted: var(--muted);
-  --color-line: #e3e7e5;
-  --color-line-soft: #eef1f0;
-  --color-field: #c9d2cf;
-  --color-surface: #f6f7f5;
-  --color-tint: #e3f0f2;
+  --color-line: #dce3ed;
+  --color-line-soft: #edf1f7;
+  --color-field: #c7d1df;
+  --color-surface: #f5f7fb;
+  --color-tint: #e8eef8;
   --color-photo: #e9eeec;
-  --color-on-primary: #d5e6ea;
-  --color-footer-text: #c4d3d7;
-  --color-footer-line: #24434d;
-  --color-help: #fff3eb;
-  --color-help-line: #f6d3be;
+  --color-on-primary: #e9eff8;
+  --color-footer-text: #cbd5e1;
+  --color-footer-line: #2b3d60;
+  --color-help: #fef3f2;
+  --color-help-line: #fecdca;
   --font-heading: var(--font-sans);
 
   /* Admin dashboard tokens */
-  --color-brand: #164e5b;
-  --color-brand-dark: #0f3a44;
-  --color-brand-mid: #2a7f8f;
-  --color-brand-soft: #e8f1f3;
-  --color-canvas: #f5f7f8;
-  --color-stroke: #e4e8ea;
-  --color-stroke-soft: #eef1f2;
-  --color-ink-1: #0f1d22;
-  --color-ink-2: #4a5a60;
-  --color-ink-3: #7b898e;
+  --color-brand: #203f75;
+  --color-brand-dark: #12254a;
+  --color-brand-mid: #3d5f95;
+  --color-brand-soft: #e8eef8;
+  --color-canvas: #f5f7fb;
+  --color-stroke: #dce3ed;
+  --color-stroke-soft: #edf1f7;
+  --color-ink-1: #1f2430;
+  --color-ink-2: #586274;
+  --color-ink-3: #758096;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -89,8 +87,6 @@ body {
   color: var(--color-ink);
 }
 
-/* Default link colours live in the base layer so a link's own text-* utility
-   (e.g. white links on the dark top bar and footer) always wins. */
 @layer base {
   a {
     color: var(--color-primary);
@@ -100,31 +96,35 @@ body {
   }
 }
 
+body :is(p, label, li, a, button, input, select, textarea, span) {
+  font-size: max(16px, 1em);
+}
+
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: #0f4c5c;
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --background: #f5f7fb;
+  --foreground: #1f2430;
+  --card: #ffffff;
+  --card-foreground: #1f2430;
+  --popover: #ffffff;
+  --popover-foreground: #1f2430;
+  --primary: #203f75;
+  --primary-foreground: #ffffff;
+  --secondary: #e8eef8;
+  --secondary-foreground: #1f2430;
+  --muted: #f5f7fb;
+  --muted-foreground: #586274;
+  --accent: #e8eef8;
+  --accent-foreground: #1f2430;
+  --destructive: #b42318;
+  --border: #dce3ed;
+  --input: #c7d1df;
+  --ring: #203f75;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
+  --radius: 0.75rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);

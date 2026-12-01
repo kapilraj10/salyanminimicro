@@ -9,6 +9,7 @@ import { Vehicles } from "@/components/home/Vehicles";
 import { Gallery } from "@/components/home/Gallery";
 import { PaymentAndApp } from "@/components/home/PaymentAndApp";
 import { HelpStrip } from "@/components/home/HelpStrip";
+import { PolicySections } from "@/components/home/PolicySections";
 
 export default function Home() {
   return (
@@ -24,6 +25,7 @@ export default function Home() {
         <Gallery />
         <PaymentAndApp />
         <HelpStrip />
+        <PolicySections />
       </main>
       <Footer />
     </>

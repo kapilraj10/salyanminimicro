@@ -17,18 +17,18 @@ export function PaymentAndApp() {
             </div>
           ))}
         </div>
-        <p className="m-0 text-sm text-subtle">{t.payment.logoNote}</p>
+        <p className="m-0 text-base text-subtle">{t.payment.logoNote}</p>
       </div>
 
       <div className="flex min-w-0 flex-[1_1_420px] flex-col justify-center gap-3.5 rounded-2xl bg-primary p-[26px] text-white">
-        <span className="self-start rounded-full bg-white/15 px-2.5 py-0.5 text-[13px] font-bold">{t.app.badge}</span>
+        <span className="self-start rounded-full bg-white/15 px-2.5 py-0.5 text-base font-bold">{t.app.badge}</span>
         <h2 className="m-0 text-[26px] font-extrabold">{t.app.title}</h2>
         <p className="m-0 text-base leading-relaxed text-on-primary">{t.app.text}</p>
         <div className="flex flex-wrap gap-2.5">
-          <a href="#playstore" className="flex h-12 items-center rounded-[10px] bg-white px-[18px] text-[15px] font-bold text-heading no-underline hover:text-heading">
+          <a href="#playstore" className="flex h-12 items-center rounded-[10px] bg-white px-[18px] text-base font-bold text-heading no-underline hover:text-heading">
             Google Play
           </a>
-          <a href="#appstore" className="flex h-12 items-center rounded-[10px] border border-white/60 px-[18px] text-[15px] font-bold text-white no-underline hover:text-white">
+          <a href="#appstore" className="flex h-12 items-center rounded-[10px] border border-white/60 px-[18px] text-base font-bold text-white no-underline hover:text-white">
             App Store
           </a>
         </div>

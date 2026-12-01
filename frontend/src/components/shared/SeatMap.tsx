@@ -41,7 +41,7 @@ export function SeatMap({
         className={cn(
           "flex size-12 cursor-pointer flex-col items-center justify-center rounded-lg border-2 text-xs font-bold transition-colors",
           isBooked && "cursor-not-allowed border-line bg-line-soft text-subtle/60",
-          isSelected && "border-cta bg-cta text-white",
+          isSelected && "border-primary bg-primary text-white",
           !isBooked && !isSelected && "border-primary/40 bg-white text-primary hover:bg-tint",
         )}
       >
@@ -54,7 +54,7 @@ export function SeatMap({
   return (
     <div className="flex flex-col items-center gap-4">
       <div className="inline-flex flex-col gap-2.5 rounded-2xl border-2 border-line bg-surface p-4">
-        <div className="flex items-center justify-between border-b border-line pb-2.5 text-xs font-semibold text-subtle">
+        <div className="flex items-center justify-between border-b border-line pb-2.5 text-base font-semibold text-subtle">
           <span>{t.booking.front}</span>
           <span className="flex items-center gap-1"><CircleUser className="size-5" aria-hidden="true" />{t.booking.driver}</span>
         </div>
@@ -66,9 +66,9 @@ export function SeatMap({
           </div>
         ))}
       </div>
-      <div className="flex flex-wrap justify-center gap-4 text-sm text-subtle">
+      <div className="flex flex-wrap justify-center gap-4 text-base text-subtle">
         <Legend className="border-primary/40 bg-white" label={t.booking.available} />
-        <Legend className="border-cta bg-cta" label={t.booking.selected} />
+        <Legend className="border-primary bg-primary" label={t.booking.selected} />
         <Legend className="border-line bg-line-soft" label={t.booking.booked} />
       </div>
     </div>

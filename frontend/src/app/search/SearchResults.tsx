@@ -58,7 +58,7 @@ export function SearchResults() {
               <div className="flex flex-wrap items-center gap-5">
                 <div className="flex flex-col items-end">
                   <span className="text-xl font-extrabold text-primary">{t.common.rs} {n(trip.fare)}</span>
-                  <span className={cn("text-sm font-semibold", full ? "text-cta" : "text-subtle")}>
+                  <span className={cn("text-base font-semibold", full ? "text-destructive" : "text-subtle")}>
                     {full ? t.results.full : t.results.seatsLeft(n(trip.availableSeats))}
                   </span>
                 </div>

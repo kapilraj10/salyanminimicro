@@ -13,7 +13,7 @@ import { placeLabel } from "@/lib/places";
 import { localizeDigits } from "@/lib/format";
 import { formatDateTime } from "@/lib/datetime";
 import { SeatMap } from "@/components/shared/SeatMap";
-import { ctaButton, Field, FormError, Panel, fieldClass, primaryButton } from "@/components/shared/form";
+import { bookingButton, ctaButton, Field, FormError, Panel, fieldClass } from "@/components/shared/form";
 
 const MAX_SEATS = 6;
 
@@ -146,7 +146,7 @@ export function BookTrip() {
             {hydrated && !user ? (
               <Link href={loginHref} className={ctaButton}>{t.booking.loginToBook}</Link>
             ) : (
-              <button type="submit" disabled={book.isPending || !hydrated} className={primaryButton}>
+              <button type="submit" disabled={book.isPending || !hydrated} className={bookingButton}>
                 {book.isPending ? t.common.loading : t.booking.confirm}
               </button>
             )}

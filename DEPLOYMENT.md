@@ -220,7 +220,7 @@ Restore: `gunzip -c db-YYYY-MM-DD.sql.gz | sudo -u postgres psql salyanminimicro
 | --- | --- |
 | `pm2 status` shows `errored` | `pm2 logs salyan-api --lines 50` — usually a wrong value in `backend/.env` (the API refuses to start if `DATABASE_URL`, `JWT_SECRET` or `DRIVE_API_KEY` is missing) |
 | Website loads but shows "Cannot reach the server" | `NEXT_PUBLIC_API_URL` in `frontend/.env.production.local` must be `https://<domain>/api`; rebuild with `./deploy.sh` |
-| Login/requests fail with CORS errors | `CORS_ORIGIN` in `backend/.env` must list the exact site URL(s), including `https://`; then `pm2 restart salyan-api` |
+| Login/requests fail with CORS errors | The production site and `http://localhost:3000` are allowed by default. Add any additional frontend origins to `CORS_ORIGIN` in `backend/.env`, then restart `salyan-api`. `http://localhost:8081` is development-only. |
 | Seat map does not update live | Nginx must include the `/socket.io/` block from `deploy/nginx.conf` |
 | Image upload fails with "413 Request Entity Too Large" | Nginx `client_max_body_size` (set to `6m` in the provided config) |
 | `502 Bad Gateway` | An app is down: `pm2 status`, then `pm2 logs` |

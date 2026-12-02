@@ -1,5 +1,6 @@
 import type { Server as HttpServer } from "node:http";
 import { Server } from "socket.io";
+import { allowedCorsOrigins } from "../config/cors";
 import { env } from "../config/env";
 
 let io: Server | undefined;
@@ -9,7 +10,7 @@ let io: Server | undefined;
  * receive `seats:updated` ({ tripId, bookedSeats }) whenever seats change.
  */
 export function initSeatSocket(server: HttpServer) {
-  io = new Server(server, { cors: { origin: env.CORS_ORIGIN.split(",") } });
+  io = new Server(server, { cors: { origin: allowedCorsOrigins } });
   io.on("connection", (socket) => {
     socket.on("trip:join", (tripId: unknown) => {
       if (typeof tripId === "string") void socket.join(`trip:${tripId}`);

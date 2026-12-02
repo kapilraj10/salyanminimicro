@@ -107,7 +107,7 @@ export function Navbar() {
         <Link href="/" className="group flex items-center gap-2.5 text-white no-underline">
           <Image
             src="/salyan_logo_HD_transparent.png"
-            alt=""
+            alt="Salyan Mini Micro Logo"
             width={60}
             height={60}
             priority

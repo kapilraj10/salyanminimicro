@@ -58,6 +58,9 @@ enum BookingStatus {
 }
 
 model User {
+  assignments DriverAssignment[]
+  notices RenewalNotice[]
+  devices PushDevice[]
   id           String    @id @default(cuid())
   name         String
   phone        String    @unique
@@ -88,6 +91,8 @@ model Route {
 }
 
 model Vehicle {
+  assignment DriverAssignment?
+  documents VehicleDocument[]
   id           String      @id @default(cuid())
   plateNumber  String      @unique
   type         VehicleType @default(MICRO)
@@ -203,4 +208,126 @@ model Setting {
   key       String   @id
   value     Json
   updatedAt DateTime @updatedAt
+}
+
+enum DocumentKind {
+  BILL_BOOK
+  ROAD_PERMIT
+}
+
+model DriverAssignment {
+  vehicleId String @id
+  driverId String
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
+  driver User @relation(fields: [driverId], references: [id])
+  assignedAt DateTime @default(now())
+  @@index([driverId])
+}
+
+model VehicleDocument {
+  id String @id @default(cuid())
+  vehicleId String
+  vehicle Vehicle @relation(fields:[vehicleId], references:[id])
+  kind DocumentKind
+  number String
+  issued DateTime @db.Date
+  expiry DateTime @db.Date
+  lastRenewed DateTime? @db.Date
+  nextRenewal DateTime @db.Date
+  remarks String
+  fileId String?
+  file RenewalFile? @relation(fields:[fileId],references:[id])
+  version Int @default(1)
+  cycle Int @default(1)
+  history DocumentRevision[]
+  notices RenewalNotice[]
+  updatedAt DateTime @updatedAt
+  @@unique([vehicleId,kind])
+  @@index([expiry])
+}
+
+model RenewalFile {
+  id String @id @default(cuid())
+  bytes Bytes
+  mime String
+  documents VehicleDocument[]
+  revisions DocumentRevision[]
+}
+
+model DocumentRevision {
+  id String @id @default(cuid())
+  documentId String
+  document VehicleDocument @relation(fields:[documentId],references:[id])
+  version Int
+  action String
+  snapshot Json
+  actorId String
+  fileId String?
+  file RenewalFile? @relation(fields:[fileId],references:[id])
+  createdAt DateTime @default(now())
+  @@unique([documentId,version])
+}
+
+model RenewalPolicy {
+  id Int @id @default(1)
+  offsets Int[] @default([30,15,7,3,1,0])
+  repeatDays Int @default(1)
+  title String @default("Vehicle renewal · {plate}")
+  message String @default("{kind} expires on {expiry}. {status}")
+}
+
+model RenewalNotice {
+  id String @id @default(cuid())
+  documentId String
+  document VehicleDocument @relation(fields:[documentId],references:[id])
+  driverId String
+  driver User @relation(fields:[driverId],references:[id])
+  cycle Int
+  dedupe String @unique
+  source String
+  title String
+  message String
+  createdAt DateTime @default(now())
+  readAt DateTime?
+  cancelledAt DateTime?
+  deliveries PushDelivery[]
+  @@index([driverId,createdAt])
+  @@index([documentId,cancelledAt])
+}
+
+model PushDevice {
+  id String @id @default(cuid())
+  token String @unique
+  driverId String
+  driver User @relation(fields:[driverId],references:[id])
+  active Boolean @default(true)
+  updatedAt DateTime @updatedAt
+  deliveries PushDelivery[]
+  @@index([driverId,active])
+}
+
+model PushDelivery {
+  id String @id @default(cuid())
+  noticeId String
+  notice RenewalNotice @relation(fields:[noticeId],references:[id])
+  deviceId String
+  device PushDevice @relation(fields:[deviceId],references:[id])
+  state String @default("QUEUED")
+  attempts Int @default(0)
+  ticket String?
+  detail String?
+  nextAttempt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([noticeId,deviceId])
+  @@index([state,nextAttempt])
+}
+
+model RenewalAudit {
+  id String @id @default(cuid())
+  actorId String
+  action String
+  target String
+  details Json
+  createdAt DateTime @default(now())
+  @@index([createdAt])
 }

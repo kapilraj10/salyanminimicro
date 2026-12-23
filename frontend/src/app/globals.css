@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "../components/home/home.css";
+@import "../components/shared/SeatMap.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 

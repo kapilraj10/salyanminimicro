@@ -3,6 +3,7 @@ import {
   Building2,
   Bus,
   CalendarClock,
+  Files,
   CreditCard,
   Images,
   LayoutDashboard,
@@ -28,6 +29,7 @@ export const NAV: { group: GroupKey; items: NavItem[] }[] = [
       { key: "trips", href: "/admin/trips", icon: CalendarClock },
       { key: "routes", href: "/admin/routes", icon: MapPinned },
       { key: "vehicles", href: "/admin/vehicles", icon: Bus },
+      { key: "documents", href: "/admin/documents", icon: Files },
     ],
   },
   {

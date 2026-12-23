@@ -15,29 +15,42 @@ const MAX_SEATS = 6;
 
 export default function BookScreen() {
   const { id: tripId } = useLocalSearchParams<{ id: string }>();
+  return <BookingForm key={tripId} tripId={tripId} />;
+}
+
+function BookingForm({ tripId }: { tripId: string }) {
   const insets = useSafeAreaInsets();
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
 
-  const [selected, setSelected] = useState<number[]>([]);
+  const [choices, setSelected] = useState<number[]>([]);
   // null = untouched, so the logged-in account's details show by default.
   const [nameInput, setName] = useState<string | null>(null);
   const [phoneInput, setPhone] = useState<string | null>(null);
-  const name = nameInput ?? user?.name ?? "";
-  const phone = phoneInput ?? user?.phone ?? "";
+  const staff = user?.role === "ADMIN" || user?.role === "COUNTER_STAFF";
+  const name = nameInput ?? (staff ? "" : user?.name ?? "");
+  const phone = phoneInput ?? (staff ? "" : user?.phone ?? "");
   const [formError, setFormError] = useState<string | null>(null);
 
   const { data: trip, isLoading, error } = useQuery({
     queryKey: ["trip", tripId],
     queryFn: () => get<Trip>(`/trips/${tripId}`),
     enabled: !!tripId,
+    refetchInterval: 30000,
   });
+
+  // Reconcile after a conflict, reconnect or missed socket event, too.
+  const selected = choices.filter(id => trip && id <= trip.vehicle.seatCapacity && !trip.bookedSeats?.includes(id));
+  if (selected.length !== choices.length) setSelected(selected);
 
   // Live seat updates while other people book.
   useEffect(() => {
     if (!tripId) return;
     const socket = io(SOCKET_URL, { transports: ["websocket"] });
-    socket.on("connect", () => socket.emit("trip:join", tripId));
+    socket.on("connect", () => {
+      socket.emit("trip:join", tripId);
+      void queryClient.invalidateQueries({ queryKey: ["trip", tripId] });
+    });
     socket.on("seats:updated", ({ bookedSeats }: { bookedSeats: number[] }) => {
       queryClient.setQueryData<Trip>(["trip", tripId], (old) =>
         old ? { ...old, bookedSeats, availableSeats: old.vehicle.seatCapacity - bookedSeats.length } : old,
@@ -63,6 +76,7 @@ export default function BookScreen() {
   });
 
   const toggle = (seat: number) => {
+    if (book.isPending || trip?.bookedSeats?.includes(seat)) return;
     setFormError(null);
     if (selected.includes(seat)) return setSelected(selected.filter((s) => s !== seat));
     if (selected.length >= MAX_SEATS) return setFormError(`You can book at most ${MAX_SEATS} seats at once.`);
@@ -70,6 +84,7 @@ export default function BookScreen() {
   };
 
   const submit = () => {
+    if (book.isPending) return;
     if (!selected.length) return setFormError("Tap a seat to choose it.");
     if (name.trim().length < 2) return setFormError("Enter the passenger's name.");
     if (!isValidPhone(phone)) return setFormError("Enter a valid 10-digit mobile number starting with 9.");
@@ -99,7 +114,7 @@ export default function BookScreen() {
             {formatDateTime(trip.departureAt)} · {trip.vehicle.type} · {trip.vehicle.plateNumber}
           </Text>
           <Text style={[ui.muted, { color: colors.success, fontWeight: "700" }]}>
-            {trip.availableSeats} of {trip.vehicle.seatCapacity} seats free · {rs(trip.fare)} per seat
+            {rs(trip.fare)} per seat
           </Text>
         </View>
 

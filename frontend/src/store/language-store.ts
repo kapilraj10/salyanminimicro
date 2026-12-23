@@ -13,7 +13,7 @@ type LanguageState = {
 export const useLanguageStore = create<LanguageState>()(
   persist(
     (set, get) => ({
-      language: "en",
+      language: "ne",
       setLanguage: (language) => set({ language }),
       toggleLanguage: () => set({ language: get().language === "en" ? "ne" : "en" }),
     }),

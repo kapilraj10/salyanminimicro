@@ -1,85 +1,59 @@
 "use client";
 
-import { Armchair, CircleUser } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { useTranslation } from "@/store/language-store";
+import { counts, layoutFor, states, statusOf, type SeatProps, type Status } from "@/lib/seats";
 
-/**
- * Simple seat layout: driver at the front, then rows with an aisle.
- * Small vans (≤15 seats) use 1+2 rows; larger vehicles use 2+2.
- */
-export function SeatMap({
-  capacity,
-  booked,
-  selected,
-  onToggle,
-}: {
-  capacity: number;
-  booked: number[];
-  selected: number[];
-  onToggle: (seat: number) => void;
-}) {
-  const { t } = useTranslation();
-  const left = capacity <= 15 ? 1 : 2;
-  const perRow = left + 2;
-  const seats = Array.from({ length: capacity }, (_, i) => i + 1);
-  const rows: number[][] = [];
-  for (let i = 0; i < seats.length; i += perRow) rows.push(seats.slice(i, i + perRow));
-  const bookedSet = new Set(booked);
+export function SeatMap(props: SeatProps) {
+  const { t: { booking: labels } } = useTranslation();
+  const { front, rows } = layoutFor(props.capacity);
+  const totals = counts(props);
+  const preview = !props.onToggle;
 
-  const seatButton = (n: number) => {
-    const isBooked = bookedSet.has(n);
-    const isSelected = selected.includes(n);
+  function seat(id: number | null, index: number) {
+    if (id === null) return <span key={index} />;
+    const status = statusOf(id, props);
+    const { color, mark } = states[status];
+    const selected = status === "selected";
     return (
-      <button
-        key={n}
-        type="button"
-        disabled={isBooked}
-        onClick={() => onToggle(n)}
-        aria-pressed={isSelected}
-        aria-label={`Seat ${n}${isBooked ? " (booked)" : ""}`}
-        className={cn(
-          "flex size-12 cursor-pointer flex-col items-center justify-center rounded-lg border-2 text-xs font-bold transition-colors",
-          isBooked && "cursor-not-allowed border-line bg-line-soft text-subtle/60",
-          isSelected && "border-primary bg-primary text-white",
-          !isBooked && !isSelected && "border-primary/40 bg-white text-primary hover:bg-tint",
-        )}
-      >
-        <Armchair className="size-4" aria-hidden="true" />
-        {n}
+      <button key={index} type="button" className="smm-seat"
+        style={{ color, backgroundColor: selected ? color : color + "10" }}
+        aria-label={`${labels.seats} ${id}, ${labels[status]}`} aria-pressed={selected}
+        disabled={preview || (!selected && status !== "available")}
+        onClick={() => props.onToggle?.(id)}>
+        <strong>{id}</strong><small aria-hidden>{mark}</small>
       </button>
     );
-  };
+  }
 
   return (
-    <div className="flex flex-col items-center gap-4">
-      <div className="inline-flex flex-col gap-2.5 rounded-2xl border-2 border-line bg-surface p-4">
-        <div className="flex items-center justify-between border-b border-line pb-2.5 text-base font-semibold text-subtle">
-          <span>{t.booking.front}</span>
-          <span className="flex items-center gap-1"><CircleUser className="size-5" aria-hidden="true" />{t.booking.driver}</span>
+    <div className="smm-map" data-preview={preview}>
+      {!preview && <div className="smm-legend" aria-live="polite">
+        <b>{props.capacity} {labels.seats}</b>
+        {(Object.keys(states) as Status[]).map(key => (
+          <span key={key}><i aria-hidden style={{ borderColor: states[key].color }}>{states[key].mark}</i>
+            {labels[key]} {totals[key]}</span>
+        ))}
+      </div>}
+      <div className="smm-bus">
+        <div className="smm-cab">
+          <span>↑ {labels.front}</span>
+          {front?.map(seat)}
+          <button type="button" disabled className="smm-seat smm-driver"
+            aria-label={labels.occupiedDriver}>
+            <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+              <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2"/>
+              <path d="M2 10L10 12M22 10L14 12M12 14V22"/>
+            </svg>
+            {labels.driver}
+          </button>
         </div>
-        {rows.map((row, i) => (
-          <div key={i} className="flex gap-2">
-            <div className="flex gap-2" style={{ width: left * 56 - 8 }}>{row.slice(0, left).map(seatButton)}</div>
-            <div className="w-6" aria-hidden="true" />
-            <div className="flex gap-2">{row.slice(left).map(seatButton)}</div>
+        {rows.map(([left,right], i) => (
+          <div className="smm-row" key={i}>
+            {left.map(seat)}{right.length > 0 && <i aria-hidden />}{right.map(seat)}
           </div>
         ))}
-      </div>
-      <div className="flex flex-wrap justify-center gap-4 text-base text-subtle">
-        <Legend className="border-primary/40 bg-white" label={t.booking.available} />
-        <Legend className="border-primary bg-primary" label={t.booking.selected} />
-        <Legend className="border-line bg-line-soft" label={t.booking.booked} />
+        <div className="smm-rear">↓ {labels.rear}</div>
       </div>
     </div>
-  );
-}
-
-function Legend({ className, label }: { className: string; label: string }) {
-  return (
-    <span className="flex items-center gap-1.5">
-      <span className={cn("size-4 rounded border-2", className)} aria-hidden="true" />
-      {label}
-    </span>
   );
 }

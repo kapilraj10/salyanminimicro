@@ -1,3 +1,4 @@
+import { DriverAlerts } from "@/components/DriverAlerts";
 import { useEffect, useState } from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -37,6 +38,7 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <StatusBar style="light" />
+      <DriverAlerts />
       <Stack
         screenOptions={{
           headerTransparent: false,
@@ -49,6 +51,7 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="documents" options={{ title: "My Vehicle Documents" }} />
         <Stack.Screen name="search" options={{ title: "Available trips" }} />
         <Stack.Screen name="book/[id]" options={{ title: "Choose seats" }} />
         <Stack.Screen name="ticket/[id]" options={{ title: "Ticket" }} />

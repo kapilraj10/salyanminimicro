@@ -118,9 +118,12 @@ export function BookingsPage({
         title={title ?? B.title}
         description={description ?? B.subtitle}
         actions={
+          <>
+          {!paymentsView && <Button onClick={() => router.push("/admin/trips")}><Ticket /> {t.trips.bookSeat}</Button>}
           <Button variant="secondary" onClick={exportCsv} disabled={exporting || !data?.total}>
             <Download /> {exporting ? t.common.loading : t.common.export}
           </Button>
+          </>
         }
       />
       {intro}

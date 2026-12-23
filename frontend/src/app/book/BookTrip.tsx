@@ -18,32 +18,45 @@ import { bookingButton, ctaButton, Field, FormError, Panel, fieldClass } from "@
 const MAX_SEATS = 6;
 
 export function BookTrip() {
-  const { t, language } = useTranslation();
   const tripId = useSearchParams().get("trip") ?? "";
+  return <BookingForm key={tripId} tripId={tripId} />;
+}
+
+export function BookingForm({ tripId }: { tripId: string }) {
+  const { t, language } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const hydrated = useAuthStore((s) => s.hydrated);
   const queryClient = useQueryClient();
   const n = (v: string | number) => localizeDigits(v, language);
 
-  const [selected, setSelected] = useState<number[]>([]);
+  const [choices, setSelected] = useState<number[]>([]);
   // null = untouched, so the logged-in account's details show by default.
   const [nameInput, setName] = useState<string | null>(null);
   const [phoneInput, setPhone] = useState<string | null>(null);
-  const name = nameInput ?? user?.name ?? "";
-  const phone = phoneInput ?? user?.phone ?? "";
+  const staff = user?.role === "ADMIN" || user?.role === "COUNTER_STAFF";
+  const name = nameInput ?? (staff ? "" : user?.name ?? "");
+  const phone = phoneInput ?? (staff ? "" : user?.phone ?? "");
   const [formError, setFormError] = useState<string | null>(null);
 
   const { data: trip, isLoading, error } = useQuery({
     queryKey: ["trip", tripId],
     queryFn: () => get<Trip>(`/trips/${tripId}`),
     enabled: !!tripId,
+    refetchInterval: 30000,
   });
+
+  // Reconcile after a conflict, reconnect or missed socket event, too.
+  const selected = choices.filter(id => trip && id <= trip.vehicle.seatCapacity && !trip.bookedSeats?.includes(id));
+  if (selected.length !== choices.length) setSelected(selected);
 
   // Live seat updates from other customers.
   useEffect(() => {
     if (!tripId) return;
     const socket = io(SOCKET_URL, { transports: ["websocket"] });
-    socket.on("connect", () => socket.emit("trip:join", tripId));
+    socket.on("connect", () => {
+      socket.emit("trip:join", tripId);
+      void queryClient.invalidateQueries({ queryKey: ["trip", tripId] });
+    });
     socket.on("seats:updated", ({ bookedSeats }: { bookedSeats: number[] }) => {
       queryClient.setQueryData<Trip>(["trip", tripId], (old) =>
         old ? { ...old, bookedSeats, availableSeats: old.vehicle.seatCapacity - bookedSeats.length } : old,
@@ -60,24 +73,23 @@ export function BookTrip() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["trip", tripId] });
       void queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
+      void queryClient.invalidateQueries({ queryKey: ["search"] });
+      if (staff) void queryClient.invalidateQueries({ queryKey: ["admin"] });
     },
     onError: () => void queryClient.invalidateQueries({ queryKey: ["trip", tripId] }),
   });
 
   const toggle = (seat: number) => {
+    if (book.isPending || trip?.bookedSeats?.includes(seat)) return;
     setFormError(null);
-    setSelected((sel) => {
-      if (sel.includes(seat)) return sel.filter((s) => s !== seat);
-      if (sel.length >= MAX_SEATS) {
-        setFormError(t.booking.maxSeats);
-        return sel;
-      }
-      return [...sel, seat].sort((a, b) => a - b);
-    });
+    if (selected.includes(seat)) return setSelected(selected.filter(s => s !== seat));
+    if (selected.length >= MAX_SEATS) return setFormError(t.booking.maxSeats);
+    setSelected([...selected, seat].sort((a, b) => a - b));
   };
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (book.isPending) return;
     if (!selected.length) return setFormError(t.booking.pickSeat);
     setFormError(null);
     book.mutate();
@@ -97,6 +109,7 @@ export function BookTrip() {
         <p className="m-0 text-body">
           {t.booking.seats}: {book.data.seats.map((s) => n(s.seatNumber)).join(", ")} · {t.common.rs} {n(book.data.totalAmount)}
         </p>
+        {user?.role === "ADMIN" && <Link href={`/admin/bookings/print?id=${book.data.id}`} className={ctaButton}>{t.booking.print}</Link>}
         <Link href="/my-tickets" className={ctaButton}>{t.booking.viewTicket}</Link>
       </Panel>
     );

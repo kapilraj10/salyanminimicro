@@ -2,7 +2,7 @@
   "expo": {
     "name": "Salyan Mini Micro",
     "slug": "salyan-mini-micro",
-    "version": "1.0.0",
+    "version": "1.1.1",
     "orientation": "portrait",
     "icon": "./assets/salyan_logo_HD_transparent.png",
     "splash": {
@@ -29,9 +29,11 @@
     },
     "plugins": [
       "expo-router",
+      "expo-notifications",
       "expo-secure-store",
       "@react-native-community/datetimepicker",
-      "expo-font"
+      "expo-font",
+      "expo-sharing"
     ],
     "scheme": "salyanminimicro",
     "experiments": {

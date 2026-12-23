@@ -34,12 +34,15 @@ const en = {
   },
   places: {
     salyan: "Salyan (Khalanga)",
+    "salyan (khalanga)": "Salyan (Khalanga)",
+    surkhet: "Surkhet",
+    "surkhet (birendranagar)": "Surkhet (Birendranagar)",
     nepalgunj: "Nepalgunj",
     kathmandu: "Kathmandu",
     ghorahi: "Ghorahi",
     tulsipur: "Tulsipur",
     srinagar: "Srinagar",
-  } satisfies Record<PlaceKey, string>,
+  } satisfies Record<PlaceKey | "salyan (khalanga)" | "surkhet" | "surkhet (birendranagar)", string>,
   hero: {
     badge: "Online ticket booking",
     titleLine1: "Choose your seat from home,",
@@ -181,8 +184,9 @@ const en = {
   },
   booking: {
     title: "Choose your seats",
-    driver: "Driver",
+    driver: "Driver", occupiedDriver: "Driver, permanently occupied",
     front: "Front",
+    rear: "Rear", reserved: "Reserved", blocked: "Unavailable", print: "Print ticket",
     available: "Available",
     selected: "Selected",
     booked: "Booked",
@@ -242,6 +246,9 @@ const ne: Dictionary = {
   },
   places: {
     salyan: "सल्यान (खलङ्गा)",
+    "salyan (khalanga)": "सल्यान (खलङ्गा)",
+    surkhet: "सुर्खेत",
+    "surkhet (birendranagar)": "सुर्खेत (वीरेन्द्रनगर)",
     nepalgunj: "नेपालगञ्ज",
     kathmandu: "काठमाडौं",
     ghorahi: "घोराही",
@@ -389,8 +396,9 @@ const ne: Dictionary = {
   },
   booking: {
     title: "आफ्नो सिट छान्नुहोस्",
-    driver: "चालक",
+    driver: "चालक", occupiedDriver: "चालक, सधैं व्यस्त",
     front: "अगाडि",
+    rear: "पछाडि", reserved: "आरक्षित", blocked: "अनुपलब्ध", print: "टिकट छाप्नुहोस्",
     available: "खाली",
     selected: "छानिएको",
     booked: "बुक भइसकेको",

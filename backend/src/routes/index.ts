@@ -1,3 +1,4 @@
+import { renewalRoutes } from "../modules/renewals/renewals.routes";
 import { Router } from "express";
 import { authRoutes } from "../modules/auth/auth.routes";
 import { adminRoutes } from "../modules/admin/admin.routes";
@@ -27,3 +28,4 @@ apiRouter.use("/images", imagesRoutes);
 apiRouter.use("/counters", countersRoutes);
 apiRouter.use("/settings", settingsRoutes);
 apiRouter.use("/admin", adminRoutes);
+apiRouter.use("/renewals", renewalRoutes);

@@ -1,5 +1,6 @@
 "use client";
 
+import { BookingForm } from "@/app/book/BookTrip";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -114,6 +115,7 @@ export function TripsPage() {
     routeId: url.routeId || undefined,
     status: url.status || undefined,
   });
+  const [bookingId, setBookingId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Trip | "new" | null>(null);
   const [cancelling, setCancelling] = useState<Trip | null>(null);
 
@@ -207,6 +209,7 @@ export function TripsPage() {
                         <RowMenu
                           label={`${t.common.actions} ${routeLabel(trip.route)}`}
                           actions={[
+                            { label: T.bookSeat, icon: Ticket, onClick: () => setBookingId(trip.id), hidden: trip.status !== "SCHEDULED" || !trip.availableSeats || new Date(trip.departureAt) <= new Date() },
                             { label: t.common.edit, icon: Pencil, onClick: () => setEditing(trip), hidden: !open },
                             {
                               label: t.nav.bookings,
@@ -228,6 +231,9 @@ export function TripsPage() {
         )}
       </Card>
 
+      <Modal open={!!bookingId} onOpenChange={(o) => !o && setBookingId(null)} title={T.bookSeat} size="xl">
+        {bookingId && <BookingForm key={bookingId} tripId={bookingId} />}
+      </Modal>
       <Modal open={!!editing} onOpenChange={(o) => !o && setEditing(null)} title={editing === "new" ? T.add : T.editTitle} size="lg">
         {editing && <TripForm key={editing === "new" ? "new" : editing.id} trip={editing === "new" ? null : editing} onDone={() => setEditing(null)} />}
       </Modal>

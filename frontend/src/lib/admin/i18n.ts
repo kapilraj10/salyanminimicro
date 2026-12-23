@@ -7,6 +7,7 @@ const en = {
     dashboard: "Dashboard",
     routes: "Routes",
     vehicles: "Vehicles / Buses",
+    documents: "Vehicle documents",
     trips: "Trips & Schedules",
     bookings: "Bookings",
     passengers: "Passengers",
@@ -202,6 +203,7 @@ const en = {
     empty: "No vehicles yet. Add your first bus.",
   },
   trips: {
+    bookSeat: "Book seats",
     title: "Trips & Schedules",
     subtitle: "Assign buses to routes and manage departures",
     add: "Schedule trip",
@@ -336,6 +338,7 @@ const ne: AdminDictionary = {
     dashboard: "ड्यासबोर्ड",
     routes: "रुटहरू",
     vehicles: "गाडी / बसहरू",
+    documents: "गाडीका कागजात",
     trips: "यात्रा र तालिका",
     bookings: "बुकिङहरू",
     passengers: "यात्रुहरू",
@@ -531,6 +534,7 @@ const ne: AdminDictionary = {
     empty: "अहिलेसम्म गाडी छैन। पहिलो बस थप्नुहोस्।",
   },
   trips: {
+    bookSeat: "सिट बुक गर्नुहोस्",
     title: "यात्रा र तालिका",
     subtitle: "रुटमा बस तोक्नुहोस् र प्रस्थान व्यवस्थापन गर्नुहोस्",
     add: "यात्रा तालिका बनाउनुहोस्",

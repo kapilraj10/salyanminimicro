@@ -1,124 +1,98 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import { colors, fonts, radius } from "@/theme";
+import { counts, layoutFor, states, statusOf, type SeatProps, type Status } from "@/lib/seats";
 
-const SEAT = 50;
-const GAP = 8;
+export function SeatMap(props: SeatProps) {
+  const { front, rows } = layoutFor(props.capacity);
+  const totals = counts(props);
 
-/**
- * Same layout as the website: driver at the front, then rows with an aisle.
- * Small vans (≤15 seats) use 1+2 rows; larger vehicles use 2+2.
- */
-export function SeatMap({
-  capacity,
-  booked,
-  selected,
-  onToggle,
-}: {
-  capacity: number;
-  booked: number[];
-  selected: number[];
-  onToggle: (seat: number) => void;
-}) {
-  const left = capacity <= 15 ? 1 : 2;
-  const perRow = left + 2;
-  const seats = Array.from({ length: capacity }, (_, i) => i + 1);
-  const rows: number[][] = [];
-  for (let i = 0; i < seats.length; i += perRow) rows.push(seats.slice(i, i + perRow));
-  const bookedSet = new Set(booked);
+  const label = (key: Status) => key === "blocked" ? "unavailable" : key;
 
-  const seat = (n: number) => {
-    const isBooked = bookedSet.has(n);
-    const isSelected = selected.includes(n);
-    const fg = isBooked ? "#9aa5a9" : isSelected ? colors.white : colors.primary;
+  function seat(id: number | null, index: number) {
+    if (id === null) return <View key={index} style={styles.space} />;
+    const status = statusOf(id, props);
+    const { color, mark } = states[status];
+    const selected = status === "selected";
+    const disabled = !props.onToggle || (!selected && status !== "available");
+    const ink = selected ? "white" : "#132f44";
     return (
       <Pressable
-        key={n}
-        disabled={isBooked}
-        onPress={() => onToggle(n)}
+        key={index}
+        disabled={disabled}
+        onPress={() => props.onToggle?.(id)}
         accessibilityRole="button"
-        accessibilityLabel={`Seat ${n}${isBooked ? ", booked" : isSelected ? ", selected" : ", available"}`}
-        accessibilityState={{ disabled: isBooked, selected: isSelected }}
-        hitSlop={2}
+        accessibilityLabel={`Seat ${id}, ${label(status)}`}
+        accessibilityState={{ disabled, selected }}
         style={({ pressed }) => [
           styles.seat,
-          isBooked && styles.booked,
-          isSelected && styles.selected,
-          !isBooked && !isSelected && pressed && { backgroundColor: colors.tint },
+          { borderColor: color, backgroundColor: selected ? color : color + "10", opacity: pressed ? 0.75 : 1 },
         ]}
       >
-        <MaterialCommunityIcons name="seat-passenger" size={16} color={fg} />
-        <Text style={[styles.seatText, { color: fg }]}>{n}</Text>
+        <View style={[styles.arm, { left: -2, backgroundColor: color }]} />
+        <Text style={[styles.number, { color: ink }]}>{id}</Text>
+        <Text style={[styles.mark, { color: ink }]}>{mark}</Text>
+        <View style={[styles.arm, { right: -2, backgroundColor: color }]} />
       </Pressable>
     );
-  };
+  }
 
   return (
-    <View style={{ alignItems: "center", gap: 16 }}>
-      <View style={styles.bus}>
-        <View style={styles.front}>
-          <Text style={styles.frontText}>Front</Text>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-            <MaterialCommunityIcons name="steering" size={20} color={colors.subtle} />
-            <Text style={styles.frontText}>Driver</Text>
-          </View>
-        </View>
-        {rows.map((row, i) => (
-          <View key={i} style={{ flexDirection: "row", gap: GAP }}>
-            <View style={{ flexDirection: "row", gap: GAP, width: left * (SEAT + GAP) - GAP }}>{row.slice(0, left).map(seat)}</View>
-            <View style={{ width: 22 }} />
-            <View style={{ flexDirection: "row", gap: GAP }}>{row.slice(left).map(seat)}</View>
+    <View style={styles.map}>
+      <View style={styles.legend} accessibilityLiveRegion="polite">
+        <Text style={styles.label}>{props.capacity} Seats</Text>
+        {(Object.keys(states) as Status[]).map(key => (
+          <View key={key} style={styles.line}>
+            <Text style={[styles.badge, { borderColor: states[key].color }]}>{states[key].mark}</Text>
+            <Text style={styles.label}>{label(key)} {totals[key]}</Text>
           </View>
         ))}
       </View>
-      <View style={styles.legend}>
-        <Legend style={styles.seat} label="Available" />
-        <Legend style={[styles.seat, styles.selected]} label="Selected" />
-        <Legend style={[styles.seat, styles.booked]} label="Booked" />
+      <View style={styles.bus}>
+        <View style={styles.front}>
+          <Text style={styles.frontLabel}>↑ Front</Text>
+          {front?.map(seat)}
+          <Pressable disabled accessibilityRole="button" accessibilityState={{ disabled: true }}
+            accessibilityLabel="Driver, permanently occupied" style={[styles.seat, styles.driver]}>
+            <View style={[styles.arm, { left: -2, backgroundColor: "#991b1b" }]} />
+            <MaterialCommunityIcons name="steering" size={20} color="white" />
+            <Text style={styles.direction}>Driver</Text>
+            <View style={[styles.arm, { right: -2, backgroundColor: "#991b1b" }]} />
+          </Pressable>
+        </View>
+        {rows.map(([left, right], index) => (
+          <View key={index} style={styles.row}>
+            {left.map(seat)}
+            {right.length > 0 && <View style={styles.aisle}><View style={styles.divider} /></View>}
+            {right.map(seat)}
+          </View>
+        ))}
+        <View style={styles.rear}><Text style={styles.direction}>↓ Rear</Text></View>
       </View>
-    </View>
-  );
-}
-
-function Legend({ style, label }: { style: object; label: string }) {
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-      <View style={[style, { width: 16, height: 16, borderRadius: 4 }]} />
-      <Text style={{ color: colors.subtle, fontSize: 16, fontFamily: fonts.regular }}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bus: {
-    gap: 10,
-    padding: 14,
-    borderWidth: 2,
-    borderColor: colors.line,
-    borderRadius: 20,
-    backgroundColor: colors.surface,
-  },
-  front: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-    paddingBottom: 10,
-  },
-  frontText: { color: colors.subtle, fontSize: 16, fontFamily: fonts.medium },
-  seat: {
-    width: SEAT,
-    height: SEAT,
-    borderRadius: radius.sm,
-    borderWidth: 2,
-    borderColor: "rgba(32,63,117,0.4)",
-    backgroundColor: colors.white,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  selected: { backgroundColor: colors.primary, borderColor: colors.primary },
-  booked: { backgroundColor: colors.lineSoft, borderColor: colors.line },
-  seatText: { fontSize: 16, fontFamily: fonts.extraBold },
-  legend: { flexDirection: "row", gap: 16, flexWrap: "wrap", justifyContent: "center" },
+  map: { alignItems: "center", gap: 16, width: "100%" },
+  legend: { flexDirection: "row", flexWrap: "wrap", gap: 10, justifyContent: "center" },
+  line: { flexDirection: "row", alignItems: "center", gap: 5 },
+  label: { color: "#173047", fontWeight: "600", textTransform: "capitalize" },
+  badge: { color: "#173047", borderRadius: 6, borderWidth: 2, fontWeight: "bold", width: 20, textAlign: "center" },
+  bus: { width: "100%", maxWidth: 304, padding: 7, gap: 10, borderRadius: 22, borderTopLeftRadius: 42,
+    borderTopRightRadius: 42, borderColor: "#c3d1dc", borderWidth: 3, backgroundColor: "#f6f9fc" },
+  front: { flexDirection: "row", alignItems: "center", gap: 5, padding: 6,
+    borderBottomWidth: 1, borderColor: "#c3d1dc" },
+  frontLabel: { flex: 1, color: "#173047", fontWeight: "700", textAlign: "center" },
+  driver: { flex: 0, minWidth: 72, width: 72, backgroundColor: states.booked.color, borderColor: states.booked.color, gap: 3 },
+  direction: { color: "white", fontWeight: "600" },
+  rear: { backgroundColor: "#18364b", borderRadius: 12, alignSelf: "center", width: "60%", alignItems: "center", padding: 3 },
+  row: { flexDirection: "row", gap: 4 },
+  aisle: { width: "9%", alignItems: "center" },
+  divider: { height: "100%", width: 2, backgroundColor: "#cedae3" },
+  space: { flex: 1 },
+  seat: { flex: 1, minHeight: 54, alignItems: "center", justifyContent: "center", borderWidth: 2,
+    borderBottomWidth: 6, borderRadius: 14, borderBottomLeftRadius: 10, borderBottomRightRadius: 10 },
+  arm: { position: "absolute", bottom: 1, height: "54%", width: 5, borderRadius: 4 },
+  number: { fontWeight: "bold", fontSize: 16 },
+  mark: { position: "absolute", right: 4, top: 0, fontSize: 12, fontWeight: "bold" },
 });

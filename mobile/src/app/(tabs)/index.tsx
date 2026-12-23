@@ -1,3 +1,4 @@
+import type { Notice } from "@/lib/renewals";
 import { useMemo, useState } from "react";
 import { Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -21,6 +22,13 @@ export default function HomeScreen() {
   const [showPicker, setShowPicker] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const inbox = useQuery({
+    queryKey: ["driver", user?.id, "notifications"],
+    queryFn: () => get<Notice[]>("/renewals/notifications"),
+    enabled: user?.role === "DRIVER",
+    refetchInterval: 30000,
+  });
+  const unread = inbox.data?.filter(n => !n.readAt).length ?? 0;
   const routes = useQuery({ queryKey: ["routes"], queryFn: () => get<Route[]>("/routes") });
   const places = useQuery({ queryKey: ["places"], queryFn: () => get<string[]>("/routes/places") });
 
@@ -75,6 +83,11 @@ export default function HomeScreen() {
       </View>
 
       <View style={{ paddingHorizontal: space.lg, marginTop: -space.xl, gap: space.lg }}>
+        {user?.role === "DRIVER" && (
+          <Card>
+            <Button title={`My Vehicle Documents${unread ? " · " + unread + " unread" : ""}`} icon="notifications-outline" onPress={() => router.push("/documents")} />
+          </Card>
+        )}
         <Card style={styles.searchCard}>
           <View>
             <PlacePicker

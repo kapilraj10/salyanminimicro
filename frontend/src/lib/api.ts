@@ -1,4 +1,5 @@
 import axios, { AxiosError } from "axios";
+import type { SeatLayout, SeatOccupancy } from "@/lib/seats";
 import { useAuthStore } from "@/store/auth-store";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
@@ -68,7 +69,7 @@ export type VehicleType = "MINI" | "MICRO" | "HIACE" | "BUS";
 export type TripStatus = "SCHEDULED" | "DEPARTED" | "COMPLETED" | "CANCELLED";
 export type BookingStatus = "PENDING" | "CONFIRMED" | "CANCELLED";
 
-export type User = { id: string; name: string; phone: string; email: string | null; role: Role; isActive: boolean; createdAt: string };
+export type User = { id: string; name: string; phone: string; email: string | null; role: Role; isActive: boolean; isSuperAdmin?: boolean; createdAt: string };
 export type Route = {
   id: string;
   origin: string;
@@ -94,8 +95,13 @@ export type Vehicle = {
   conductorPhone: string | null;
   imageUrl: string | null;
   isActive: boolean;
+  createdAt: string;
+  seatLayout: SeatLayout;
+  layoutVersion: number;
   _count?: { trips: number };
 };
+/** Result of saving a vehicle: which upcoming trips could not take the new layout. */
+export type SavedVehicle = Vehicle & { layoutSync?: { updated: string[]; kept: { tripId: string; departureAt: string; seats: string[] }[] } };
 export type Trip = {
   id: string;
   departureAt: string;
@@ -105,8 +111,13 @@ export type Trip = {
   vehicle: Pick<Vehicle, "id" | "plateNumber" | "type" | "seatCapacity"> & Partial<Pick<Vehicle, "name" | "isAC">>;
   bookedCount: number;
   availableSeats: number;
-  bookedSeats?: number[];
-};
+  layoutVersion?: number;
+  /** Included when a single trip is loaded. */
+  seatLayout?: SeatLayout;
+} & SeatOccupancy;
+/** Socket.IO `seats:updated` payload. */
+export type SeatUpdate = SeatOccupancy & { tripId: string; availableSeats: number; layoutVersion: number };
+export type SeatMark = "AVAILABLE" | "RESERVED" | "PACKED" | "UNAVAILABLE";
 export type Booking = {
   id: string;
   ticketCode: string;
@@ -121,7 +132,7 @@ export type Booking = {
   cancelReason: string | null;
   cancelledAt: string | null;
   createdAt: string;
-  seats: { seatNumber: number }[];
+  seats: { seatNumber: number; seatLabel?: string | null }[];
   trip: Omit<Trip, "vehicle" | "bookedCount" | "availableSeats"> & {
     vehicle: { plateNumber: string; name?: string | null; type: VehicleType; driverName: string | null; driverPhone: string | null };
   };

@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { prisma } from "../../config/database";
 import { ApiError, ok } from "../../utils/response";
-import { bookingInclude } from "../bookings/bookings.routes";
+import { bookingInclude } from "../bookings/booking.service";
 
 export const ticketsRoutes = Router();
 
@@ -11,6 +11,7 @@ ticketsRoutes.get("/:code", async (req, res) => {
     where: { ticketCode: req.params.code.toUpperCase() },
     include: bookingInclude,
   });
-  if (!booking) throw new ApiError(404, "Ticket not found");
+  // An unpaid checkout is not a ticket yet.
+  if (!booking || booking.status === "PENDING") throw new ApiError(404, "Ticket not found");
   ok(res, booking);
 });

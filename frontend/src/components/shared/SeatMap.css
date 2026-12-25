@@ -1,34 +1,32 @@
-.smm-map { width:100%; display:grid; justify-items:center; gap:18px; color:#173047; font-size:14px }
-.smm-legend { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 16px; max-width:370px }
+.smm-map { --max:52px; --shell:30px; width:100%; container-type:inline-size; display:grid; justify-items:center; gap:18px; color:#173047; font-size:14px }
+.smm-map[data-preview=true] { --max:34px; --shell:22px; min-width:210px }
+.smm-legend { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 16px; max-width:420px }
+.smm-legend b { flex-basis:100%; text-align:center }
 .smm-legend span { display:flex; align-items:center; gap:6px }
-.smm-legend i { border:2px solid; border-radius:6px; width:19px; height:19px; display:grid; place-items:center; font:bold 13px/1 sans-serif }
-.smm-bus { width:100%; max-width:304px; border:3px solid #c3d1dc; padding:10px; border-radius:42px 42px 22px 22px; background:#f6f9fc; box-shadow:inset 0 0 0 3px white,0 8px 22px #12344a10 }
-.smm-rear { background:#18364b; color:white; font-weight:600; display:flex; align-items:center; justify-content:space-between; padding:9px 16px; border-radius:32px 32px 9px 9px }
-.smm-rear { margin:10px auto 0; width:60%; padding:2px; justify-content:center; font-size:12px; border-radius:4px 4px 14px 14px }
-.smm-cab { display:flex; align-items:center; gap:5px; padding:8px 5px; border-bottom:1px solid #c3d1dc }
-.smm-cab > span { flex:1; font-weight:700; text-align:center }
-.smm-cab .smm-driver { flex:none; width:72px; margin-left:auto; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:3px; background:#DC2626; color:white; border-color:#DC2626; font-size:14px; opacity:1 }
-.smm-cab .smm-driver::before,.smm-cab .smm-driver::after { background:#991b1b }
-.smm-row { display:flex; gap:5px; margin-top:10px }
-.smm-row i { flex:0 0 9%; background:repeating-linear-gradient(#cedae3 0 4px,transparent 4px 8px) center/2px 100% no-repeat }
-.smm-row > span,.smm-seat { flex:1; min-width:0 }
-.smm-seat { position:relative; height:54px; border:2px solid; border-bottom-width:6px; border-radius:14px 14px 10px 10px; font:bold 16px/1 sans-serif }
-.smm-seat strong,.smm-seat small { color:#132f44 }
-.smm-seat small { position:absolute; top:1px; right:4px; font-size:12px }
-.smm-seat::before,.smm-seat::after { content:""; position:absolute; bottom:1px; left:-2px; height:54%; width:5px; border-radius:4px; background:currentColor }
-.smm-seat::after { left:auto; right:-2px }
-.smm-seat[aria-pressed=true] :is(strong,small) { color:white }
-.smm-seat:enabled { cursor:pointer }
-.smm-seat:enabled:hover { box-shadow:0 0 0 2px currentColor }
-.smm-seat:focus-visible { outline:3px solid #152c44; outline-offset:2px }
-.smm-map[data-preview=true] { max-width:192px; font-size:11px }
-.smm-map[data-preview=true] .smm-seat { height:34px; font-size:12px }
+.smm-legend i { border-radius:6px; width:20px; height:20px; display:grid; place-items:center; color:white; font:bold 12px/1 sans-serif }
+
+/* One seat size for the whole vehicle: seats never stretch to fill it. */
+.smm-bus { --seat:clamp(24px,calc(var(--fit)),var(--max)); display:flex; flex-direction:column; align-items:center; gap:10px; border:3px solid #c3d1dc; padding:12px; border-radius:40px 40px 20px 20px; background:#f6f9fc; box-shadow:0 8px 22px #12344a10 }
+.smm-map[data-preview=true] .smm-bus { gap:6px; padding:8px }
+.smm-end { color:#586274; font-size:11px; font-weight:700; letter-spacing:.15em; text-transform:uppercase }
+.smm-row { width:calc(var(--cabin)); display:flex; justify-content:space-between; align-items:center }
+.smm-row[data-bench=true] { justify-content:center }
+.smm-cab { padding-bottom:10px; border-bottom:2px solid #c3d1dc }
+.smm-bank { display:flex; gap:6px }
+.smm-aisle { height:calc(var(--seat)*1.08); border-left:2px dashed #b4c4d1 }
+
+.smm-seat,.smm-gap { position:relative; flex:none; width:var(--seat); height:calc(var(--seat)*1.08); padding:0; border:0; background:none }
+.smm-seat { --tone:var(--crew); isolation:isolate; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding-bottom:calc(var(--seat)*.2); color:white; font:800 calc(var(--seat)*.36)/1 sans-serif }
+/* Cushion, armrests and backrest */
+.smm-seat::before { content:""; position:absolute; z-index:-1; inset:0 6% 14%; border-radius:10px; background:linear-gradient(var(--tone),var(--tone)); box-shadow:calc(var(--seat)*-.06) calc(var(--seat)*.2) 0 -4px var(--tone),calc(var(--seat)*.06) calc(var(--seat)*.2) 0 -4px var(--tone) }
+.smm-seat::after { content:""; position:absolute; z-index:-1; inset:auto 3% 0; height:20%; border-radius:8px; background:color-mix(in srgb,var(--tone) 72%,black) }
+.smm-seat small { font-size:.66em; line-height:1 }
+.smm-seat[data-long=true] strong { font-size:.7em }
+.smm-seat em { font:700 calc(var(--seat)*.17)/1.1 sans-serif; max-width:100%; overflow:hidden; white-space:nowrap }
+.smm-seat svg { width:calc(var(--seat)*.38); height:calc(var(--seat)*.38) }
 .smm-map[data-preview=true] small { display:none }
-.smm-map[data-preview=true] .smm-row { margin-top:5px; gap:3px }
-.smm-map[data-preview=true] .smm-cab { padding:6px 0; gap:3px }
-@media(max-width:400px) {
-  .smm-bus { padding:7px }
-  .smm-row { gap:3px }
-}
-.smm-map[data-preview=true] .smm-driver { width:46px; font-size:10px; gap:0 }
-.smm-map[data-preview=true] .smm-driver svg { width:14px; height:14px }
+button.smm-seat:enabled,button.smm-gap { cursor:pointer }
+button.smm-seat:enabled:hover { filter:brightness(1.12) }
+button.smm-seat:focus-visible,button.smm-gap:focus-visible { outline:3px solid #152c44; outline-offset:2px; border-radius:10px }
+button.smm-gap { border:2px dashed #b4c4d1; border-radius:10px }
+.smm-map [data-picked=true] { outline:3px solid #f28c28; outline-offset:2px; border-radius:10px }

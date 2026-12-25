@@ -4,4 +4,4 @@ export const CONTACT = {
   website: "salyanminimicro.com.np",
 } as const;
 
-export const PAYMENT_METHODS = ["eSewa", "Khalti", "Fonepay", "connectIPS"] as const;
+export const PAYMENT_METHODS = ["Khalti", "Cash"] as const;

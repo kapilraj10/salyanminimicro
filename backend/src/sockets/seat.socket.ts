@@ -1,13 +1,13 @@
 import type { Server as HttpServer } from "node:http";
 import { Server } from "socket.io";
 import { allowedCorsOrigins } from "../config/cors";
-import { env } from "../config/env";
 
 let io: Server | undefined;
 
 /**
  * Clients viewing a trip's seat map emit `trip:join` with the trip id and
- * receive `seats:updated` ({ tripId, bookedSeats }) whenever seats change.
+ * receive `seats:updated` ({ tripId, bookedSeats, reservedSeats, ... }) whenever
+ * seats change. A new layoutVersion means the seat map itself must be refetched.
  */
 export function initSeatSocket(server: HttpServer) {
   io = new Server(server, { cors: { origin: allowedCorsOrigins } });
@@ -22,6 +22,6 @@ export function initSeatSocket(server: HttpServer) {
   return io;
 }
 
-export function emitSeatUpdate(tripId: string, bookedSeats: number[]) {
-  io?.to(`trip:${tripId}`).emit("seats:updated", { tripId, bookedSeats });
+export function emitSeatUpdate(tripId: string, state: { bookedSeats: number[]; layoutVersion: number }) {
+  io?.to(`trip:${tripId}`).emit("seats:updated", { tripId, ...state });
 }

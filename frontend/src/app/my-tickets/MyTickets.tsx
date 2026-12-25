@@ -1,11 +1,14 @@
 "use client";
 
+import { ticketSeats } from "@/lib/seats";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "@/store/language-store";
 import { errorMessage, get, post, type Booking } from "@/lib/api";
 import { placeLabel } from "@/lib/places";
+import { statusPath } from "@/lib/payments";
 import { localizeDigits } from "@/lib/format";
 import { formatDateTime } from "@/lib/datetime";
 import { FormError, Panel } from "@/components/shared/form";
@@ -41,6 +44,7 @@ function TicketList() {
       <div className="grid gap-4 md:grid-cols-2">
         {data?.map((b) => {
           const cancelled = b.status === "CANCELLED";
+          const unfinished = b.status === "PENDING";
           const upcoming = new Date(b.trip.departureAt) > new Date();
           return (
             <Panel key={b.id} className={cn("flex gap-4", cancelled && "opacity-60")}>
@@ -54,12 +58,20 @@ function TicketList() {
                   {b.trip.vehicle.type} · {b.trip.vehicle.plateNumber}
                 </span>
                 <span className="text-base text-body">
-                  {b.passengerName} · {t.booking.seats}: {b.seats.map((s) => n(s.seatNumber)).join(", ") || "—"}
+                  {b.passengerName} · {t.booking.seats}: {n(ticketSeats(b.seats))}
                 </span>
                 <span className="font-extrabold text-primary">{t.common.rs} {n(b.totalAmount)}</span>
                 <span className={cn("w-fit rounded-full px-2.5 py-0.5 text-base font-bold", cancelled ? "bg-help text-destructive" : "bg-tint text-primary")}>
                   {t.tickets.status[b.status]}
                 </span>
+                {!unfinished && !(cancelled && b.paymentStatus === "UNPAID") && (
+                  <span className="text-base font-semibold text-body">
+                    {[t.checkout.payment[b.paymentStatus], b.paymentMethod === "KHALTI" ? t.checkout.khalti : b.paymentMethod === "CASH" ? t.checkout.cash : null].filter(Boolean).join(" · ")}
+                  </span>
+                )}
+                {cancelled && b.paymentStatus === "PAID" && <span className="text-base text-body">{t.checkout.refundDue}</span>}
+                {unfinished && <Link href={statusPath(b.id)} className="w-fit text-base font-bold text-primary underline">{t.checkout.finish}</Link>}
+                {b.status === "CONFIRMED" && <Link href={`/my-tickets/print?id=${b.id}`} className="w-fit text-base font-semibold text-primary underline">{t.checkout.viewTicket}</Link>}
                 {!cancelled && upcoming && (
                   <button
                     type="button"
@@ -71,10 +83,12 @@ function TicketList() {
                   </button>
                 )}
               </div>
-              <div className="flex flex-col items-center gap-1.5">
-                <QRCodeSVG value={b.ticketCode} size={96} />
-                <span className="font-mono text-xs font-bold text-heading">{b.ticketCode}</span>
-              </div>
+              {!unfinished && (
+                <div className="flex flex-col items-center gap-1.5">
+                  <QRCodeSVG value={b.ticketCode} size={96} />
+                  <span className="font-mono text-xs font-bold text-heading">{b.ticketCode}</span>
+                </div>
+              )}
             </Panel>
           );
         })}

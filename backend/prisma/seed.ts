@@ -9,7 +9,7 @@ async function main() {
   await prisma.user.upsert({
     where: { phone },
     update: {},
-    create: { name: "Admin", phone, passwordHash: await hashPassword(password), role: "ADMIN" },
+    create: { name: "Admin", phone, passwordHash: await hashPassword(password), role: "ADMIN", isSuperAdmin: true },
   });
   console.log(`Admin ready: phone ${phone}`);
 

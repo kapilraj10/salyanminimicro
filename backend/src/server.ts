@@ -1,3 +1,4 @@
+import { startPaymentWorker } from "./modules/payments/payments.service";
 import { startRenewals } from "./modules/renewals/scheduler";
 import { createServer } from "node:http";
 import { app } from "./app";
@@ -8,6 +9,7 @@ import { initSeatSocket } from "./sockets/seat.socket";
 const server = createServer(app);
 initSeatSocket(server);
 const stopRenewals = startRenewals();
+const stopPayments = startPaymentWorker();
 
 server.listen(env.PORT, env.HOST, () => {
   console.log(`API listening on http://${env.HOST}:${env.PORT}/api`);
@@ -15,6 +17,7 @@ server.listen(env.PORT, env.HOST, () => {
 
 const shutdown = async () => {
   stopRenewals();
+  stopPayments();
   server.close();
   await prisma.$disconnect();
   process.exit(0);

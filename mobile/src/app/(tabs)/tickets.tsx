@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { errorMessage, get, type Booking } from "@/lib/api";
+import { ticketSeats } from "@/lib/seats";
 import { bookingStatus } from "@/lib/booking";
 import { formatDateTime, placeLabel, rs } from "@/lib/format";
 import { Badge, Button, EmptyState, ErrorBanner, Loading, styles as ui } from "@/components/ui";
@@ -37,9 +38,9 @@ function TicketList() {
   if (isLoading) return <Loading />;
 
   const upcoming = (data ?? [])
-    .filter((b) => bookingStatus(b).key === "upcoming")
+    .filter((b) => ["upcoming", "pending"].includes(bookingStatus(b).key))
     .sort((a, b) => a.trip.departureAt.localeCompare(b.trip.departureAt));
-  const past = (data ?? []).filter((b) => bookingStatus(b).key !== "upcoming");
+  const past = (data ?? []).filter((b) => !["upcoming", "pending"].includes(bookingStatus(b).key));
   const list = tab === "upcoming" ? upcoming : past;
 
   return (
@@ -84,7 +85,7 @@ function TicketList() {
           const status = bookingStatus(b);
           return (
             <Pressable
-              onPress={() => router.push(`/ticket/${b.id}`)}
+              onPress={() => router.push(status.key === "pending" ? `/payment/${b.id}` : `/ticket/${b.id}`)}
               accessibilityRole="button"
               style={({ pressed }) => [styles.card, pressed && { borderColor: colors.primary }, status.key === "cancelled" && { opacity: 0.6 }]}
             >
@@ -94,14 +95,14 @@ function TicketList() {
                 </Text>
                 <Text style={styles.date}>{formatDateTime(b.trip.departureAt)}</Text>
                 <Text style={ui.muted}>
-                  Seat {b.seats.map((s) => s.seatNumber).join(", ") || "—"} · {b.trip.vehicle.plateNumber} · {rs(b.totalAmount)}
+                  Seat {ticketSeats(b.seats)} · {b.trip.vehicle.plateNumber} · {rs(b.totalAmount)}
                 </Text>
                 <View style={{ flexDirection: "row", gap: space.sm, marginTop: 4 }}>
                   <Badge label={status.label} tone={status.tone} />
-                  <Text style={styles.code}>{b.ticketCode}</Text>
+                  {status.key !== "pending" && <Text style={styles.code}>{b.ticketCode}</Text>}
                 </View>
               </View>
-              <Ionicons name="qr-code-outline" size={36} color={colors.primary} />
+              <Ionicons name={status.key === "pending" ? "chevron-forward" : "qr-code-outline"} size={36} color={colors.primary} />
             </Pressable>
           );
         }}

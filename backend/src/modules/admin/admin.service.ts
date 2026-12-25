@@ -18,6 +18,7 @@ function startOfNepalMonth(d: Date, monthOffset = 0) {
   return startOfNepalDay(first.toISOString().slice(0, 10));
 }
 
+/** Checkouts that were never paid are left out of the cancellation figures below. */
 type DailyRow = { day: string; bookings: number; seats: number; revenue: number; cancelled: number };
 
 /** Bookings per Nepal day (by booking time) between two instants, gaps filled with zeros. */
@@ -26,10 +27,10 @@ async function dailySeries(from: Date, to: Date): Promise<DailyRow[]> {
     { day: string; bookings: bigint; seats: bigint; revenue: bigint | null; cancelled: bigint }[]
   >`
     SELECT to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kathmandu', 'YYYY-MM-DD') AS day,
-           COUNT(*) FILTER (WHERE status <> 'CANCELLED') AS bookings,
-           COALESCE(SUM((SELECT COUNT(*) FROM "BookingSeat" s WHERE s."bookingId" = b.id)) FILTER (WHERE status <> 'CANCELLED'), 0) AS seats,
-           COALESCE(SUM("totalAmount") FILTER (WHERE status <> 'CANCELLED'), 0) AS revenue,
-           COUNT(*) FILTER (WHERE status = 'CANCELLED') AS cancelled
+           COUNT(*) FILTER (WHERE status = 'CONFIRMED') AS bookings,
+           COALESCE(SUM((SELECT COUNT(*) FROM "BookingSeat" s WHERE s."bookingId" = b.id)) FILTER (WHERE status = 'CONFIRMED'), 0) AS seats,
+           COALESCE(SUM("totalAmount") FILTER (WHERE status = 'CONFIRMED'), 0) AS revenue,
+           COUNT(*) FILTER (WHERE status = 'CANCELLED' AND NOT ("paymentMethod" IS NOT DISTINCT FROM 'KHALTI' AND "paidAt" IS NULL)) AS cancelled
     FROM "Booking" b
     WHERE "createdAt" >= ${from} AND "createdAt" < ${to}
     GROUP BY 1 ORDER BY 1`;
@@ -55,7 +56,8 @@ export async function dashboardStats() {
   const yesterdayStart = new Date(todayStart.getTime() - DAY);
   const monthStart = startOfNepalMonth(now);
   const lastMonthStart = startOfNepalMonth(now, -1);
-  const notCancelled = { status: { not: "CANCELLED" as const } };
+  // A PENDING booking is an unfinished online payment, not a sale yet.
+  const notCancelled = { status: "CONFIRMED" as const };
 
   const [
     totalBookings,
@@ -91,7 +93,8 @@ export async function dashboardStats() {
     prisma.$queryRaw<{ status: string; count: bigint }[]>`
       SELECT CASE WHEN b.status = 'CONFIRMED' AND t."departureAt" < now() THEN 'COMPLETED' ELSE b.status::text END AS status,
              COUNT(*) AS count
-      FROM "Booking" b JOIN "Trip" t ON t.id = b."tripId" GROUP BY 1`,
+      FROM "Booking" b JOIN "Trip" t ON t.id = b."tripId"
+      WHERE NOT (b.status = 'CANCELLED' AND b."paymentMethod" IS NOT DISTINCT FROM 'KHALTI' AND b."paidAt" IS NULL) GROUP BY 1`,
     prisma.trip.findMany({
       where: { status: "SCHEDULED", departureAt: { gte: now } },
       orderBy: { departureAt: "asc" },
@@ -99,6 +102,7 @@ export async function dashboardStats() {
       include: {
         route: true,
         vehicle: { select: { plateNumber: true, seatCapacity: true, type: true } },
+        seatLayout: { select: { capacity: true } },
         _count: { select: { seats: true } },
       },
     }),
@@ -134,7 +138,11 @@ export async function dashboardStats() {
     },
     trend,
     statusDistribution: statusRaw.map((r) => ({ status: r.status, count: Number(r.count) })),
-    upcomingTrips: upcomingTrips.map(({ _count, ...t }) => ({ ...t, bookedCount: _count.seats })),
+    upcomingTrips: upcomingTrips.map(({ _count, seatLayout, ...t }) => ({
+      ...t,
+      vehicle: { ...t.vehicle, seatCapacity: seatLayout?.capacity ?? t.vehicle.seatCapacity },
+      bookedCount: _count.seats,
+    })),
     recentBookings,
     vehicleAvailability: {
       onTripToday,
@@ -195,35 +203,37 @@ export async function reports(fromYmd: string, toYmd: string) {
     dailySeries(from, to),
     prisma.$queryRaw<{ month: string; bookings: bigint; revenue: bigint | null; cancelled: bigint }[]>`
       SELECT to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kathmandu', 'YYYY-MM') AS month,
-             COUNT(*) FILTER (WHERE status <> 'CANCELLED') AS bookings,
-             COALESCE(SUM("totalAmount") FILTER (WHERE status <> 'CANCELLED'), 0) AS revenue,
-             COUNT(*) FILTER (WHERE status = 'CANCELLED') AS cancelled
+             COUNT(*) FILTER (WHERE status = 'CONFIRMED') AS bookings,
+             COALESCE(SUM("totalAmount") FILTER (WHERE status = 'CONFIRMED'), 0) AS revenue,
+             COUNT(*) FILTER (WHERE status = 'CANCELLED' AND NOT ("paymentMethod" IS NOT DISTINCT FROM 'KHALTI' AND "paidAt" IS NULL)) AS cancelled
       FROM "Booking" WHERE "createdAt" >= ${startOfNepalMonth(now, -11)}
       GROUP BY 1 ORDER BY 1`,
     // Route performance by trip departure date in range.
     prisma.$queryRaw<{ id: string; origin: string; destination: string; trips: bigint; bookings: bigint; seats: bigint; revenue: bigint | null }[]>`
       SELECT r.id, r.origin, r.destination,
              COUNT(DISTINCT t.id) AS trips,
-             COUNT(DISTINCT b.id) FILTER (WHERE b.status <> 'CANCELLED') AS bookings,
+             COUNT(DISTINCT b.id) FILTER (WHERE b.status = 'CONFIRMED') AS bookings,
              (SELECT COUNT(*) FROM "BookingSeat" s JOIN "Trip" t2 ON t2.id = s."tripId"
                WHERE t2."routeId" = r.id AND t2."departureAt" >= ${from} AND t2."departureAt" < ${to}) AS seats,
-             COALESCE(SUM(b."totalAmount") FILTER (WHERE b.status <> 'CANCELLED'), 0) AS revenue
+             COALESCE(SUM(b."totalAmount") FILTER (WHERE b.status = 'CONFIRMED'), 0) AS revenue
       FROM "Route" r
       LEFT JOIN "Trip" t ON t."routeId" = r.id AND t."departureAt" >= ${from} AND t."departureAt" < ${to}
       LEFT JOIN "Booking" b ON b."tripId" = t.id
       GROUP BY r.id ORDER BY revenue DESC`,
-    prisma.$queryRaw<{ id: string; plateNumber: string; seatCapacity: number; trips: bigint; seats: bigint }[]>`
+    prisma.$queryRaw<{ id: string; plateNumber: string; seatCapacity: number; trips: bigint; seats: bigint; capacity: bigint }[]>`
       SELECT v.id, v."plateNumber", v."seatCapacity",
              COUNT(DISTINCT t.id) FILTER (WHERE t.status <> 'CANCELLED') AS trips,
+             COALESCE(SUM(COALESCE(l.capacity, v."seatCapacity")) FILTER (WHERE t.status <> 'CANCELLED'), 0) AS capacity,
              (SELECT COUNT(*) FROM "BookingSeat" s JOIN "Trip" t2 ON t2.id = s."tripId"
                WHERE t2."vehicleId" = v.id AND t2.status <> 'CANCELLED'
                  AND t2."departureAt" >= ${from} AND t2."departureAt" < ${to}) AS seats
       FROM "Vehicle" v
       LEFT JOIN "Trip" t ON t."vehicleId" = v.id AND t."departureAt" >= ${from} AND t."departureAt" < ${to}
+      LEFT JOIN "SeatLayout" l ON l.id = t."seatLayoutId"
       GROUP BY v.id ORDER BY v."plateNumber"`,
     prisma.$queryRaw<{ paymentStatus: string; paymentMethod: string | null; count: bigint; amount: bigint | null }[]>`
       SELECT "paymentStatus", "paymentMethod", COUNT(*) AS count, COALESCE(SUM("totalAmount"), 0) AS amount
-      FROM "Booking" WHERE "createdAt" >= ${from} AND "createdAt" < ${to} AND status <> 'CANCELLED'
+      FROM "Booking" WHERE "createdAt" >= ${from} AND "createdAt" < ${to} AND status = 'CONFIRMED'
       GROUP BY 1, 2 ORDER BY 1, 2`,
   ]);
 
@@ -235,7 +245,7 @@ export async function reports(fromYmd: string, toYmd: string) {
     vehicles: vehicleRaw.map((v) => {
       const trips = Number(v.trips);
       const seats = Number(v.seats);
-      const capacity = trips * v.seatCapacity;
+      const capacity = Number(v.capacity);
       return { ...v, trips, seats, capacity, utilization: capacity ? Math.round((seats / capacity) * 1000) / 10 : 0 };
     }),
     payments: paymentRaw.map((p) => ({ ...p, count: Number(p.count), amount: Number(p.amount ?? 0) })),

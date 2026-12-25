@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Building2, FileText, Phone, SlidersHorizontal } from "lucide-react";
+import { Building2, CreditCard, FileText, Phone, SlidersHorizontal } from "lucide-react";
 import { useAdminMutation, api, useSettings } from "@/lib/admin/queries";
 import { useAdminT } from "@/lib/admin/i18n";
 import { errorMessage } from "@/lib/api";
@@ -12,6 +12,7 @@ import { Button, buttonClass } from "@/components/admin/ui/button";
 import { BlockSkeleton, ErrorState } from "@/components/admin/ui/states";
 import { Field, FormGrid, Input, Select, Textarea } from "@/components/admin/ui/form";
 import { cn } from "@/lib/utils";
+import { GatewaySettings } from "./GatewaySettings";
 
 type Section = keyof Settings;
 
@@ -49,12 +50,13 @@ export function SettingsPage() {
   const { t } = useAdminT();
   const S = t.settings;
   const { data, isLoading, error, refetch } = useSettings();
-  const [tab, setTab] = useState<Section>("company");
-  const tabs: { id: Section; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
+  const [tab, setTab] = useState<Section | "gateway">("company");
+  const tabs: { id: Section | "gateway"; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
     { id: "company", label: S.company, Icon: Building2 },
     { id: "contact", label: S.contact, Icon: Phone },
     { id: "policies", label: S.policies, Icon: FileText },
     { id: "preferences", label: S.preferences, Icon: SlidersHorizontal },
+    { id: "gateway", label: t.gateway.title, Icon: CreditCard },
   ];
   const text = (v: string, on: (s: string) => void, id: string, props: React.ComponentProps<"input"> = {}) => (
     <Input id={id} value={v} onChange={(e) => on(e.target.value)} {...props} />
@@ -83,7 +85,12 @@ export function SettingsPage() {
         </nav>
 
         <Card>
-          {isLoading ? (
+          {tab === "gateway" ? (
+            <>
+              <CardHeader title={t.gateway.title} />
+              <GatewaySettings />
+            </>
+          ) : isLoading ? (
             <BlockSkeleton className="m-5 h-72" />
           ) : error || !data ? (
             <ErrorState title={t.common.errorTitle} message={errorMessage(error)} onRetry={() => void refetch()} retryLabel={t.common.retry} />

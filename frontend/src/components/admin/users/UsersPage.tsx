@@ -20,7 +20,7 @@ import { DataTable, TBody, THead, Td, Th, Tr } from "@/components/admin/ui/table
 import { EmptyState, ErrorState, TableSkeleton } from "@/components/admin/ui/states";
 import { FilterBar, SearchInput, Segmented, useDebounced } from "@/components/admin/ui/filters";
 import { Modal } from "@/components/admin/ui/dialogs";
-import { Field, FormGrid, Input, Select } from "@/components/admin/ui/form";
+import { Field, FormGrid, Input, Select, Switch } from "@/components/admin/ui/form";
 import { RowMenu } from "@/components/admin/bookings/RowMenu";
 
 const STAFF_ROLES: Role[] = ["ADMIN", "COUNTER_STAFF", "DRIVER", "CONDUCTOR"];
@@ -46,10 +46,13 @@ function UserForm({ user, defaultRole, onDone }: { user: AdminUser | null; defau
     resolver: zodResolver(schema),
     defaultValues: { name: user?.name ?? "", phone: user?.phone ?? "", email: user?.email ?? "", role: user?.role ?? defaultRole, password: "" },
   });
+  const me = useAuthStore((s) => s.user);
+  const [superAdmin, setSuperAdmin] = useState(!!user?.isSuperAdmin);
+  const canGrant = !!me?.isSuperAdmin && user?.role === "ADMIN" && user.id !== me.id;
   const save = useAdminMutation(
     (v: Values) => {
       const body = { ...v, email: v.email || (user ? null : undefined), password: v.password || undefined };
-      return user ? api.updateUser({ id: user.id, ...body }) : api.createUser(body);
+      return user ? api.updateUser({ id: user.id, ...body, ...(canGrant && superAdmin !== !!user.isSuperAdmin && { isSuperAdmin: superAdmin }) }) : api.createUser(body);
     },
     { success: t.common.saved, invalidate: [["admin", "users"]], onSuccess: onDone },
   );
@@ -76,6 +79,7 @@ function UserForm({ user, defaultRole, onDone }: { user: AdminUser | null; defau
           <Input id="u-pass" type="password" autoComplete="new-password" aria-invalid={!!errors.password} {...register("password")} />
         </Field>
       </FormGrid>
+      {canGrant && <div className="mt-4"><Switch id="u-super" label={U.superAdmin} checked={superAdmin} onChange={setSuperAdmin} /></div>}
       <div className="mt-5 flex justify-end gap-2 border-t border-stroke pt-4">
         <Button variant="secondary" onClick={onDone}>{t.common.cancel}</Button>
         <Button type="submit" disabled={save.isPending}>{save.isPending ? t.common.saving : user ? t.common.save : U.add}</Button>

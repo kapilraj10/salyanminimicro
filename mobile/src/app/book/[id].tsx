@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { io } from "socket.io-client";
-import { errorMessage, get, post, SOCKET_URL, type Booking, type Trip } from "@/lib/api";
+import { errorMessage, get, post, SOCKET_URL, type Booking, type SeatUpdate, type Trip } from "@/lib/api";
 import { formatDateTime, isValidPhone, placeLabel, rs } from "@/lib/format";
+import { openKhalti, startKhalti } from "@/lib/payments";
+import { capacityOf, labelsFor, stillFree } from "@/lib/seats";
 import { SeatMap } from "@/components/SeatMap";
+import { PaymentReview } from "@/components/PaymentReview";
 import { Button, Card, ErrorBanner, Field, Loading, Row, styles as ui } from "@/components/ui";
 import { useAuthStore } from "@/store/auth";
 import { colors, fonts, space } from "@/theme";
@@ -30,6 +33,9 @@ function BookingForm({ tripId }: { tripId: string }) {
   const staff = user?.role === "ADMIN" || user?.role === "COUNTER_STAFF";
   const name = nameInput ?? (staff ? "" : user?.name ?? "");
   const phone = phoneInput ?? (staff ? "" : user?.phone ?? "");
+  // Passengers choose a payment method after the seats; staff book across the counter for cash.
+  const [paying, setPaying] = useState(false);
+  const backToSeats = useCallback(() => setPaying(false), []);
   const [formError, setFormError] = useState<string | null>(null);
 
   const { data: trip, isLoading, error } = useQuery({
@@ -40,7 +46,7 @@ function BookingForm({ tripId }: { tripId: string }) {
   });
 
   // Reconcile after a conflict, reconnect or missed socket event, too.
-  const selected = choices.filter(id => trip && id <= trip.vehicle.seatCapacity && !trip.bookedSeats?.includes(id));
+  const selected = trip?.seatLayout ? stillFree(choices, trip.seatLayout, trip) : choices;
   if (selected.length !== choices.length) setSelected(selected);
 
   // Live seat updates while other people book.
@@ -51,11 +57,14 @@ function BookingForm({ tripId }: { tripId: string }) {
       socket.emit("trip:join", tripId);
       void queryClient.invalidateQueries({ queryKey: ["trip", tripId] });
     });
-    socket.on("seats:updated", ({ bookedSeats }: { bookedSeats: number[] }) => {
-      queryClient.setQueryData<Trip>(["trip", tripId], (old) =>
-        old ? { ...old, bookedSeats, availableSeats: old.vehicle.seatCapacity - bookedSeats.length } : old,
-      );
-      setSelected((sel) => sel.filter((s) => !bookedSeats.includes(s)));
+    socket.on("seats:updated", (update: SeatUpdate) => {
+      const current = queryClient.getQueryData<Trip>(["trip", tripId]);
+      // The vehicle layout itself changed: fetch the new seat map.
+      if (current && current.layoutVersion !== update.layoutVersion) {
+        void queryClient.invalidateQueries({ queryKey: ["trip", tripId] });
+      } else {
+        queryClient.setQueryData<Trip>(["trip", tripId], (old) => (old ? { ...old, ...update } : old));
+      }
     });
     return () => {
       socket.emit("trip:leave", tripId);
@@ -75,8 +84,20 @@ function BookingForm({ tripId }: { tripId: string }) {
     onError: () => void queryClient.invalidateQueries({ queryKey: ["trip", tripId] }),
   });
 
+  const khalti = useMutation({
+    mutationFn: () => startKhalti({ tripId, seatNumbers: selected, passengerName: name.trim(), passengerPhone: phone.trim() }),
+    onSuccess: (checkout) => {
+      void queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
+      queryClient.setQueryData(["payment", checkout.bookingId], checkout);
+      // The payment screen is underneath when the passenger returns, and has its own button if the browser does not open.
+      router.replace({ pathname: "/payment/[id]", params: { id: checkout.bookingId } });
+      if (checkout.paymentUrl) openKhalti(checkout.paymentUrl).catch(() => undefined);
+    },
+    onError: () => void queryClient.invalidateQueries({ queryKey: ["trip", tripId] }),
+  });
+
   const toggle = (seat: number) => {
-    if (book.isPending || trip?.bookedSeats?.includes(seat)) return;
+    if (book.isPending) return;
     setFormError(null);
     if (selected.includes(seat)) return setSelected(selected.filter((s) => s !== seat));
     if (selected.length >= MAX_SEATS) return setFormError(`You can book at most ${MAX_SEATS} seats at once.`);
@@ -89,7 +110,10 @@ function BookingForm({ tripId }: { tripId: string }) {
     if (name.trim().length < 2) return setFormError("Enter the passenger's name.");
     if (!isValidPhone(phone)) return setFormError("Enter a valid 10-digit mobile number starting with 9.");
     setFormError(null);
-    book.mutate();
+    if (staff) return book.mutate();
+    book.reset();
+    khalti.reset();
+    setPaying(true);
   };
 
   if (isLoading) return <Loading />;
@@ -102,6 +126,32 @@ function BookingForm({ tripId }: { tripId: string }) {
   }
 
   const total = selected.length * trip.fare;
+  const { seatLayout } = trip;
+  const chosen = seatLayout ? labelsFor(selected, seatLayout).join(", ") : "";
+
+  const failed = khalti.error ?? book.error;
+  const busy = book.isPending || khalti.isPending || khalti.isSuccess;
+
+  // Falls back to the seat map by itself if the chosen seats were taken meanwhile.
+  if (paying && seatLayout && (selected.length > 0 || busy)) {
+    return (
+      <PaymentReview
+        trip={trip}
+        seats={labelsFor(selected, seatLayout)}
+        name={name.trim()}
+        phone={phone}
+        pending={busy}
+        error={failed ? errorMessage(failed) : null}
+        onBack={backToSeats}
+        onPay={(method) => {
+          book.reset();
+          khalti.reset();
+          if (method === "KHALTI") khalti.mutate();
+          else book.mutate();
+        }}
+      />
+    );
+  }
 
   return (
     <KeyboardAvoidingView style={ui.screen} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={100}>
@@ -118,8 +168,12 @@ function BookingForm({ tripId }: { tripId: string }) {
           </Text>
         </View>
 
-        <Card style={{ alignItems: "center" }}>
-          <SeatMap capacity={trip.vehicle.seatCapacity} booked={trip.bookedSeats ?? []} selected={selected} onToggle={toggle} />
+        <Card style={{ paddingHorizontal: space.sm }}>
+          {seatLayout && capacityOf(seatLayout) > 0 ? (
+            <SeatMap {...trip} layout={seatLayout} selected={selected} onToggle={toggle} />
+          ) : (
+            <ErrorBanner message="The seat map is not available right now. Please try again later." />
+          )}
         </Card>
 
         {user ? (
@@ -144,11 +198,11 @@ function BookingForm({ tripId }: { tripId: string }) {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
-        <Row label={selected.length ? `Seats ${selected.join(", ")}` : "No seats selected"} value={rs(total)} strong />
-        <ErrorBanner message={formError ?? (book.error ? errorMessage(book.error) : null)} />
+        <Row label={selected.length ? `Seats ${chosen}` : "No seats selected"} value={rs(total)} strong />
+        <ErrorBanner message={formError ?? (failed ? errorMessage(failed) : null)} />
         {user ? (
           <Button
-            title={selected.length ? `Confirm ${selected.length} seat${selected.length > 1 ? "s" : ""}` : "Confirm booking"}
+            title={staff ? "Confirm booking" : "Continue to payment"}
             variant="cta"
             loading={book.isPending}
             onPress={submit}

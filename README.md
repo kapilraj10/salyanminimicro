@@ -75,6 +75,8 @@ Auth: `Authorization: Bearer <token>` from `/auth/login` or `/auth/register`.
 | GET    | `/trips/search?from&to&date` | public        |
 | GET    | `/trips/:id` (with booked seats) | public    |
 | GET    | `/trips?date=`             | admin, counter  |
+| GET    | `/trips/assigned` (seat maps of a driver's own trips) | driver |
+| PUT    | `/trips/:id/seats` (`seatNumbers`, `status`: `AVAILABLE`, `RESERVED`, `PACKED`, `UNAVAILABLE`) | admin |
 | POST/PATCH | `/trips[/:id]`         | admin           |
 | POST   | `/bookings`                | logged in       |
 | GET    | `/bookings/me`             | logged in       |
@@ -104,16 +106,55 @@ comma-separated features), `GALLERY`, `OTHER`.
 Double booking is prevented by a unique `(tripId, seatNumber)` constraint in the database, so two people
 clicking the same seat at once cannot both get it. Dates/times are treated as Nepal time (UTC+05:45).
 
+### Seat layouts
+
+Admins configure seats under Vehicles → Edit → Seat configuration. Each save that changes the layout adds an
+immutable version (`SeatLayout`), and every trip points at the version it is sold with. Saving moves upcoming
+trips to the new version, except trips where a booked, reserved or packed seat would disappear, be blocked or be
+relabelled: those keep their old layout and are listed after saving. `seatCapacity` is calculated from the layout
+and excludes the driver, the conductor and blocked seats. Bookings store the permanent seat number; labels only
+change what people read. Vehicles without a stored layout use a preset based on their capacity.
+
+`frontend/src/lib/seats.ts` and `mobile/src/lib/seats.ts` must stay identical (`node tests/seats.mjs` checks this).
+`backend/tests/seat-layouts.cjs` runs against an empty, migrated database whose name ends in `_seat_test`.
+
+### Payments (cash and Khalti)
+
+Passengers choose Cash or Khalti after picking seats. Code: `backend/src/modules/payments/`.
+
+- **Khalti:** `POST /payments/khalti/initiate` holds the seats, prices the trip from the database and returns Khalti's
+  `payment_url`. The passenger pays on khalti.com (the app uses the phone's browser). Only a server-side lookup can mark a
+  booking as paid. The address Khalti returns to is never trusted.
+- **Worker:** every 30 seconds the API checks unfinished payments, frees expired seats and looks for late payments. All state is
+  in the database, so a restart is safe. Anything unclear is flagged under Admin > Payments.
+- **Cash:** confirmed as `UNPAID` until an admin or counter staff member records the money. Unpaid passenger bookings can expire
+  after a set number of minutes (off by default).
+- **Settings:** `KHALTI_*` in `backend/.env`, or Admin > Settings > Payment gateway (super admins only). Keys saved there are
+  encrypted with `PAYMENT_ENCRYPTION_KEY`. Sandbox and production each have their own key.
+- **Super admin:** the migration gives this to the oldest active admin. They can grant it to others in Staff & Users.
+- **App link:** the return page opens `salyanminimicro://payment/<booking id>`.
+
+| Method | Path | Who |
+| --- | --- | --- |
+| GET | `/payments/options` | public |
+| POST | `/payments/khalti/initiate` | logged in |
+| POST | `/payments/khalti/return` (`pidx`) | public, no personal details returned |
+| POST | `/payments/bookings/:id/check` | owner or staff |
+| GET | `/payments`, `/payments/bookings/:id/history` | admin |
+| POST | `/payments/:id/verify`, `/payments/:id/refund`, `/payments/:id/resolve`, `/payments/reconcile` | admin |
+| GET, PUT | `/payments/settings` (`POST /payments/settings/test`) | super admin |
+
+`backend/tests/payments.cjs` uses a fake Khalti and an empty, migrated database whose name ends in `_payment_test`.
+
 ## Admin panel
 
 `/admin` has its own layout (collapsible sidebar, header with search, notifications, language switch)
 and does not use the public navbar/footer. Code lives in `frontend/src/components/admin/`
 (`shell/`, `ui/` shared kit, one folder per module) and `frontend/src/lib/admin/` (typed API hooks,
 formatters, bilingual dictionary). Booking status "Completed" is derived: a confirmed booking whose trip
-has departed. Payments are recorded manually by staff (e.g. cash at the counter) until a gateway is added.
+has departed. Staff record cash; Khalti payments are verified with Khalti.
 
 ## Not built yet
 
-Online payment gateways (eSewa/Khalti/Fonepay — bookings are confirmed immediately and staff record
-payments manually), SMS/email, PDF tickets. The public website does not yet read the Settings
+SMS/email, direct (ESC/POS) thermal printing: tickets print through the browser. The public website does not yet read the Settings
 (company profile, policies) or Counters data that admins can now edit.

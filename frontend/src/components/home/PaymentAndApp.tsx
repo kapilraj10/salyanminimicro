@@ -13,11 +13,11 @@ export function PaymentAndApp() {
         <div className="grid grid-cols-2 gap-3">
           {PAYMENT_METHODS.map((m) => (
             <div key={m} className="flex h-16 items-center justify-center rounded-xl border border-line text-lg font-bold text-body">
-              {m}
+              {m === "Cash" ? t.checkout.cash : m}
             </div>
           ))}
         </div>
-        <p className="m-0 text-base text-subtle">{t.payment.logoNote}</p>
+        <p className="m-0 text-base text-subtle">{t.payment.note}</p>
       </div>
 
       <div className="flex min-w-0 flex-[1_1_420px] flex-col justify-center gap-3.5 rounded-2xl bg-primary p-[26px] text-white">

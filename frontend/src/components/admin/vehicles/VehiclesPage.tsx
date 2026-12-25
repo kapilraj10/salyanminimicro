@@ -20,6 +20,9 @@ import { Modal } from "@/components/admin/ui/dialogs";
 import { Field, FormGrid, Input, Select, Switch } from "@/components/admin/ui/form";
 import { RowMenu } from "@/components/admin/bookings/RowMenu";
 import { SeatLayout, seatLayoutName } from "./SeatLayout";
+import { SeatBuilder } from "./SeatBuilder";
+import { capacityOf } from "@/lib/seats";
+import { generateLayout, problemsOf } from "@/lib/seat-builder";
 
 const TYPES: VehicleType[] = ["MICRO", "MINI", "HIACE", "BUS"];
 const FUELS: FuelType[] = ["DIESEL", "PETROL", "EV"];
@@ -107,7 +110,6 @@ function VehicleForm({ vehicle, onDone }: { vehicle: Vehicle | null; onDone: () 
     plateNumber: z.string().trim().min(3, t.common.required).max(30),
     name: z.string().trim().max(100),
     type: z.enum(["MICRO", "MINI", "HIACE", "BUS"]),
-    seatCapacity: z.string().regex(/^\d+$/, "1–60").refine((v) => Number(v) >= 1 && Number(v) <= 60, "1–60"),
     fuelType: z.enum(["DIESEL", "PETROL", "EV"]),
     isAC: z.boolean(),
     driverName: z.string().trim().max(100),
@@ -122,7 +124,6 @@ function VehicleForm({ vehicle, onDone }: { vehicle: Vehicle | null; onDone: () 
       plateNumber: vehicle?.plateNumber ?? "",
       name: vehicle?.name ?? "",
       type: vehicle?.type ?? "MICRO",
-      seatCapacity: String(vehicle?.seatCapacity ?? 15),
       fuelType: vehicle?.fuelType ?? "DIESEL",
       isAC: vehicle?.isAC ?? false,
       driverName: vehicle?.driverName ?? "",
@@ -131,7 +132,10 @@ function VehicleForm({ vehicle, onDone }: { vehicle: Vehicle | null; onDone: () 
       conductorPhone: vehicle?.conductorPhone ?? "",
     },
   });
-  const capacity = Number(watch("seatCapacity")) || 0;
+  const [layout, setLayout] = useState(
+    () => vehicle?.seatLayout ?? generateLayout({ driverSide: "right", front: 0, rows: 5, left: 1, right: 2, rear: 0 }),
+  );
+  const invalidLayout = problemsOf(layout).length > 0;
   const [file, setFile] = useState<File | null>(null);
   const [currentImage, setCurrentImage] = useState(vehicle?.imageUrl ?? null);
   const removePhoto = useAdminMutation(() => api.removeVehicleImage(vehicle!.id), {
@@ -145,19 +149,26 @@ function VehicleForm({ vehicle, onDone }: { vehicle: Vehicle | null; onDone: () 
       const nul = (s: string) => s || null;
       const body = {
         ...v,
-        seatCapacity: Number(v.seatCapacity),
+        seatLayout: layout,
         name: nul(v.name),
         driverName: nul(v.driverName),
         driverPhone: nul(v.driverPhone),
         conductorName: nul(v.conductorName),
         conductorPhone: nul(v.conductorPhone),
       };
-      const saved = vehicle ? await api.updateVehicle({ id: vehicle.id, ...body }) : await api.createVehicle(body);
+      const saved = vehicle ? await api.updateVehicle({ id: vehicle.id, layoutVersion: vehicle.layoutVersion, ...body }) : await api.createVehicle(body);
       // Upload the photo after the vehicle exists (new vehicles need an id first).
       if (file) await api.uploadVehicleImage({ id: saved.id, file });
       return saved;
     },
-    { success: t.common.saved, invalidate: INVALIDATE_VEHICLES, onSuccess: onDone },
+    {
+      success: (saved) => {
+        const kept = saved.layoutSync?.kept ?? [];
+        return kept.length ? `${t.common.saved} ${t.seatBuilder.kept(kept.length, [...new Set(kept.flatMap((k) => k.seats))].join(", "))}` : t.common.saved;
+      },
+      invalidate: [...INVALIDATE_VEHICLES, ["admin", "trips"], ["trip"]],
+      onSuccess: onDone,
+    },
   );
 
   return (
@@ -172,8 +183,8 @@ function VehicleForm({ vehicle, onDone }: { vehicle: Vehicle | null; onDone: () 
         <Field label={V.type} htmlFor="v-type">
           <Select id="v-type" {...register("type")}>{TYPES.map((x) => <option key={x}>{x}</option>)}</Select>
         </Field>
-        <Field label={V.seats} htmlFor="v-seats" error={errors.seatCapacity?.message} hint={capacity ? `${V.layout}: ${seatLayoutName(capacity)}` : undefined}>
-          <Input id="v-seats" inputMode="numeric" aria-invalid={!!errors.seatCapacity} {...register("seatCapacity")} />
+        <Field label={V.seats} htmlFor="v-seats" hint={t.seatBuilder.capacityHint}>
+          <Input id="v-seats" readOnly value={capacityOf(layout)} className="bg-canvas" />
         </Field>
         <Field label={V.fuel} htmlFor="v-fuel">
           <Select id="v-fuel" {...register("fuelType")}>{FUELS.map((x) => <option key={x}>{x}</option>)}</Select>
@@ -202,14 +213,11 @@ function VehicleForm({ vehicle, onDone }: { vehicle: Vehicle | null; onDone: () 
           onRemove={vehicle ? () => removePhoto.mutate(undefined) : undefined}
           removing={removePhoto.isPending}
         />
-        <div className="hidden md:block">
-          <p className="m-0 mb-2 text-[13px] font-semibold text-ink-2">{V.layout}</p>
-          {capacity >= 1 && capacity <= 60 && <SeatLayout capacity={capacity} />}
-        </div>
       </div>
+      <div className="min-w-0 md:col-span-2"><SeatBuilder layout={layout} onChange={setLayout} /></div>
       <div className="flex justify-end gap-2 border-t border-stroke pt-4 md:col-span-2">
         <Button variant="secondary" onClick={onDone}>{t.common.cancel}</Button>
-        <Button type="submit" disabled={save.isPending}>{save.isPending ? t.common.saving : vehicle ? t.common.save : V.add}</Button>
+        <Button type="submit" disabled={save.isPending || invalidLayout}>{save.isPending ? t.common.saving : vehicle ? t.common.save : V.add}</Button>
       </div>
     </form>
   );
@@ -227,7 +235,8 @@ function VehicleDetail({ id }: { id: string }) {
         <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
           {[
             [V.type, v.type],
-            [V.seats, `${v.seatCapacity} (${seatLayoutName(v.seatCapacity)})`],
+            [V.seats, `${v.seatCapacity} (${seatLayoutName(v.seatLayout)})`],
+            [V.layout, t.seatBuilder.version(v.layoutVersion, fmtDateTime(v.seatLayouts[0]?.createdAt ?? v.createdAt))],
             [V.ac, v.isAC ? V.ac : V.nonAc],
             [V.fuel, v.fuelType],
             [V.driver, [v.driverName, v.driverPhone].filter(Boolean).join(" · ") || "—"],
@@ -254,7 +263,7 @@ function VehicleDetail({ id }: { id: string }) {
                     <span className="text-xs text-ink-3">{fmtDateTime(trip.departureAt)}</span>
                   </span>
                   <span className="flex items-center gap-2">
-                    <span className="text-xs text-ink-3 tabular-nums">{trip._count.seats}/{v.seatCapacity}</span>
+                    <span className="text-xs text-ink-3 tabular-nums">{trip._count.seats}/{trip.seatCapacity}</span>
                     <StatusBadge status={trip.status} label={t.status[trip.status]} />
                   </span>
                 </li>
@@ -274,7 +283,7 @@ function VehicleDetail({ id }: { id: string }) {
             No website photo yet
           </div>
         )}
-        <SeatLayout capacity={v.seatCapacity} className="self-start" />
+        <SeatLayout layout={v.seatLayout} className="self-start" />
       </div>
     </div>
   );
@@ -343,7 +352,7 @@ export function VehiclesPage() {
                   </Td>
                   <Td>{v.type}</Td>
                   <Td align="right" className="tabular-nums">{v.seatCapacity}</Td>
-                  <Td>{seatLayoutName(v.seatCapacity)}</Td>
+                  <Td>{seatLayoutName(v.seatLayout)}</Td>
                   <Td>
                     <div className="flex flex-wrap gap-1">
                       <Badge tone={v.isAC ? "info" : "neutral"} icon={<Snowflake />}>{v.isAC ? V.ac : V.nonAc}</Badge>

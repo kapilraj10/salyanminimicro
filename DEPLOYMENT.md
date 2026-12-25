@@ -105,6 +105,10 @@ SEED_SAMPLE_DATA=false
 
 Keep this file private: `chmod 600 backend/.env`.
 
+**Khalti:** set `KHALTI_ENV`, `KHALTI_SECRET_KEY` (the live_secret_key of that environment), `KHALTI_RETURN_URL=https://<domain>/payment/khalti/return`,
+`KHALTI_WEBSITE_URL=https://<domain>/` and `KHALTI_ENABLED=true`. Test with `sandbox` first. Production only works with https addresses.
+Set `PAYMENT_ENCRYPTION_KEY` (`openssl rand -hex 32`) to manage keys from the admin panel, and keep it: changing it makes saved keys unreadable.
+
 ### Frontend — `frontend/.env.production.local`
 
 ```bash

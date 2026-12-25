@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Ban, CalendarClock, CheckCheck, Pencil, Plus, Send, Ticket } from "lucide-react";
+import { Armchair, Ban, CalendarClock, CheckCheck, Pencil, Plus, Send, Ticket } from "lucide-react";
 import { useAdminMutation, api, useRoutesAll, useTrips, useVehicles } from "@/lib/admin/queries";
 import { useAdminT } from "@/lib/admin/i18n";
 import { useUrlState } from "@/lib/admin/use-url-state";
@@ -20,6 +20,7 @@ import { EmptyState, ErrorState, TableSkeleton } from "@/components/admin/ui/sta
 import { FilterBar, FilterControl, Segmented } from "@/components/admin/ui/filters";
 import { ConfirmDialog, Modal } from "@/components/admin/ui/dialogs";
 import { Field, FormGrid, Input, Select } from "@/components/admin/ui/form";
+import { TripSeats } from "./TripSeats";
 import { RowMenu } from "@/components/admin/bookings/RowMenu";
 
 function TripForm({ trip, onDone }: { trip: Trip | null; onDone: () => void }) {
@@ -116,6 +117,7 @@ export function TripsPage() {
     status: url.status || undefined,
   });
   const [bookingId, setBookingId] = useState<string | null>(null);
+  const [seatsOf, setSeatsOf] = useState<Trip | null>(null);
   const [editing, setEditing] = useState<Trip | "new" | null>(null);
   const [cancelling, setCancelling] = useState<Trip | null>(null);
 
@@ -210,6 +212,7 @@ export function TripsPage() {
                           label={`${t.common.actions} ${routeLabel(trip.route)}`}
                           actions={[
                             { label: T.bookSeat, icon: Ticket, onClick: () => setBookingId(trip.id), hidden: trip.status !== "SCHEDULED" || !trip.availableSeats || new Date(trip.departureAt) <= new Date() },
+                            { label: T.manageSeats, icon: Armchair, onClick: () => setSeatsOf(trip), hidden: trip.status !== "SCHEDULED" },
                             { label: t.common.edit, icon: Pencil, onClick: () => setEditing(trip), hidden: !open },
                             {
                               label: t.nav.bookings,
@@ -233,6 +236,10 @@ export function TripsPage() {
 
       <Modal open={!!bookingId} onOpenChange={(o) => !o && setBookingId(null)} title={T.bookSeat} size="xl">
         {bookingId && <BookingForm key={bookingId} tripId={bookingId} />}
+      </Modal>
+      <Modal open={!!seatsOf} onOpenChange={(o) => !o && setSeatsOf(null)} title={T.manageSeats}
+        description={seatsOf ? `${routeLabel(seatsOf.route)} · ${seatsOf.vehicle.plateNumber}` : undefined} size="lg">
+        {seatsOf && <TripSeats key={seatsOf.id} tripId={seatsOf.id} />}
       </Modal>
       <Modal open={!!editing} onOpenChange={(o) => !o && setEditing(null)} title={editing === "new" ? T.add : T.editTitle} size="lg">
         {editing && <TripForm key={editing === "new" ? "new" : editing.id} trip={editing === "new" ? null : editing} onDone={() => setEditing(null)} />}

@@ -1,4 +1,4 @@
-import { Ban, CheckCircle2, CircleDashed, CircleDot, Clock3, RotateCcw, Wallet } from "lucide-react";
+import { Ban, CheckCircle2, CircleDashed, CircleDot, Clock3, RotateCcw, TriangleAlert, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type Tone = "success" | "warning" | "danger" | "info" | "neutral" | "brand";
@@ -31,6 +31,12 @@ const STATUS: Record<string, { tone: Tone; Icon: React.ComponentType }> = {
   DEPARTED: { tone: "info", Icon: CircleDot },
   PAID: { tone: "success", Icon: Wallet },
   UNPAID: { tone: "warning", Icon: CircleDashed },
+  WAITING: { tone: "warning", Icon: Clock3 },
+  PROCESSING: { tone: "warning", Icon: Clock3 },
+  REVIEW: { tone: "danger", Icon: TriangleAlert },
+  FAILED: { tone: "danger", Icon: Ban },
+  CANCELED: { tone: "danger", Icon: Ban },
+  EXPIRED: { tone: "neutral", Icon: Clock3 },
   REFUNDED: { tone: "neutral", Icon: RotateCcw },
 };
 

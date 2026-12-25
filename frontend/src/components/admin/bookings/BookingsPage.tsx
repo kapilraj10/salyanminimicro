@@ -1,5 +1,6 @@
 "use client";
 
+import { ticketSeats } from "@/lib/seats";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ban, Download, Eye, Printer, Ticket, Wallet } from "lucide-react";
@@ -25,21 +26,7 @@ import { RowMenu } from "./RowMenu";
 const KEYS = ["q", "date", "routeId", "status", "paymentStatus", "page"] as const;
 const PAGE_SIZE = 20;
 
-export function BookingsPage({
-  title,
-  description,
-  defaultPayment,
-  paymentsView = false,
-  intro,
-}: {
-  title?: string;
-  description?: string;
-  defaultPayment?: BookingFilters["paymentStatus"];
-  /** Payments page reuses this table with a payment-focused column set. */
-  paymentsView?: boolean;
-  /** Extra content between the page header and the table. */
-  intro?: React.ReactNode;
-}) {
+export function BookingsPage() {
   const { t } = useAdminT();
   const router = useRouter();
   const [url, setUrl] = useUrlState(KEYS);
@@ -63,7 +50,7 @@ export function BookingsPage({
     date: url.date || undefined,
     routeId: url.routeId || undefined,
     status: (url.status || undefined) as BookingDisplayStatus | undefined,
-    paymentStatus: (url.paymentStatus || defaultPayment || undefined) as BookingFilters["paymentStatus"],
+    paymentStatus: (url.paymentStatus || undefined) as BookingFilters["paymentStatus"],
     page: Math.max(1, Number(url.page) || 1),
     pageSize: PAGE_SIZE,
   };
@@ -83,7 +70,7 @@ export function BookingsPage({
         if (rows.length >= res.total) break;
       }
       downloadCsv(
-        `${paymentsView ? "payments" : "bookings"}-${new Date().toISOString().slice(0, 10)}.csv`,
+        `bookings-${new Date().toISOString().slice(0, 10)}.csv`,
         ["Ticket", "Passenger", "Phone", "Route", "Departure", "Vehicle", "Seats", "Amount", "Booking status", "Payment status", "Method", "Reference", "Paid at", "Booked at", "Cancel reason"],
         rows.map((b) => [
           b.ticketCode,
@@ -92,7 +79,7 @@ export function BookingsPage({
           routeLabel(b.trip.route),
           `${fmtDate(b.trip.departureAt)} ${fmtTime(b.trip.departureAt)}`,
           b.trip.vehicle.plateNumber,
-          b.seats.map((s) => s.seatNumber).join(" "),
+          b.seats.map((s) => s.seatLabel ?? s.seatNumber).join(" "),
           b.totalAmount,
           bookingDisplayStatus(b),
           b.paymentStatus,
@@ -115,18 +102,17 @@ export function BookingsPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={title ?? B.title}
-        description={description ?? B.subtitle}
+        title={B.title}
+        description={B.subtitle}
         actions={
           <>
-          {!paymentsView && <Button onClick={() => router.push("/admin/trips")}><Ticket /> {t.trips.bookSeat}</Button>}
+          <Button onClick={() => router.push("/admin/trips")}><Ticket /> {t.trips.bookSeat}</Button>
           <Button variant="secondary" onClick={exportCsv} disabled={exporting || !data?.total}>
             <Download /> {exporting ? t.common.loading : t.common.export}
           </Button>
           </>
         }
       />
-      {intro}
 
       <Card>
         <FilterBar>
@@ -142,24 +128,22 @@ export function BookingsPage({
               ))}
             </Select>
           </FilterControl>
-          {!paymentsView && (
-            <FilterControl label={t.common.status} htmlFor="f-status">
-              <Select id="f-status" value={url.status} onChange={(e) => setUrl({ status: e.target.value })} className="w-[150px]">
-                <option value="">{t.common.all}</option>
-                {(["CONFIRMED", "PENDING", "COMPLETED", "CANCELLED"] as const).map((s) => (
-                  <option key={s} value={s}>{t.status[s]}</option>
-                ))}
-              </Select>
-            </FilterControl>
-          )}
+          <FilterControl label={t.common.status} htmlFor="f-status">
+            <Select id="f-status" value={url.status} onChange={(e) => setUrl({ status: e.target.value })} className="w-[150px]">
+              <option value="">{t.common.all}</option>
+              {(["CONFIRMED", "PENDING", "COMPLETED", "CANCELLED"] as const).map((s) => (
+                <option key={s} value={s}>{t.status[s]}</option>
+              ))}
+            </Select>
+          </FilterControl>
           <FilterControl label={B.payment} htmlFor="f-pay">
             <Select
               id="f-pay"
-              value={url.paymentStatus || defaultPayment || ""}
+              value={url.paymentStatus}
               onChange={(e) => setUrl({ paymentStatus: e.target.value })}
               className="w-[150px]"
             >
-              {!defaultPayment && <option value="">{t.common.all}</option>}
+              <option value="">{t.common.all}</option>
               {(["PAID", "UNPAID", "REFUNDED"] as const).map((s) => (
                 <option key={s} value={s}>{t.status[s]}</option>
               ))}
@@ -184,39 +168,24 @@ export function BookingsPage({
           <ErrorState title={t.common.errorTitle} message={errorMessage(error)} onRetry={() => void refetch()} retryLabel={t.common.retry} />
         ) : !data?.items.length ? (
           <EmptyState
-            icon={paymentsView ? Wallet : Ticket}
+            icon={Ticket}
             title={hasFilters ? t.common.noResults : t.common.emptyTitle}
-            description={hasFilters ? undefined : paymentsView ? t.payments.empty : B.noBookings}
+            description={hasFilters ? undefined : B.noBookings}
           />
         ) : (
           <div className={isFetching ? "opacity-70 transition-opacity" : undefined}>
-            <DataTable minWidth={paymentsView ? 900 : 1180}>
+            <DataTable minWidth={1180}>
               <THead>
-                {paymentsView ? (
-                  <>
-                    <Th>{t.payments.transaction}</Th>
-                    <Th>{t.payments.bookingRef}</Th>
-                    <Th>{B.passenger}</Th>
-                    <Th>{t.payments.gateway}</Th>
-                    <Th>{t.payments.method}</Th>
-                    <Th align="right">{B.amount}</Th>
-                    <Th>{t.common.status}</Th>
-                    <Th><span className="sr-only">{t.common.actions}</span></Th>
-                  </>
-                ) : (
-                  <>
-                    <Th>{B.ticket}</Th>
-                    <Th>{B.passenger}</Th>
-                    <Th>{B.route}</Th>
-                    <Th>{B.travel}</Th>
-                    <Th>{B.vehicle}</Th>
-                    <Th>{B.seats}</Th>
-                    <Th align="right">{B.amount}</Th>
-                    <Th>{B.payment}</Th>
-                    <Th>{B.booking}</Th>
-                    <Th><span className="sr-only">{t.common.actions}</span></Th>
-                  </>
-                )}
+                <Th>{B.ticket}</Th>
+                <Th>{B.passenger}</Th>
+                <Th>{B.route}</Th>
+                <Th>{B.travel}</Th>
+                <Th>{B.vehicle}</Th>
+                <Th>{B.seats}</Th>
+                <Th align="right">{B.amount}</Th>
+                <Th>{B.payment}</Th>
+                <Th>{B.booking}</Th>
+                <Th><span className="sr-only">{t.common.actions}</span></Th>
               </THead>
               <TBody>
                 {data.items.map((b) => {
@@ -226,32 +195,13 @@ export function BookingsPage({
                       label={`${t.common.actions} ${b.ticketCode}`}
                       actions={[
                         { label: t.common.view, icon: Eye, onClick: () => setDetailId(b.id) },
-                        { label: B.printTicket, icon: Printer, onClick: () => router.push(`/admin/bookings/print?id=${b.id}`) },
-                        { label: B.recordPayment, icon: Wallet, onClick: () => setDetailId(b.id), hidden: b.paymentStatus !== "UNPAID" || b.status === "CANCELLED" },
+                        { label: B.printTicket, icon: Printer, onClick: () => router.push(`/admin/bookings/print?id=${b.id}`), hidden: b.status === "PENDING" },
+                        { label: B.recordPayment, icon: Wallet, onClick: () => setDetailId(b.id), hidden: b.paymentStatus !== "UNPAID" || b.status !== "CONFIRMED" },
                         { label: B.cancelBooking, icon: Ban, onClick: () => setCancelTarget(b), danger: true, hidden: b.status === "CANCELLED" },
                       ]}
                     />
                   );
-                  return paymentsView ? (
-                    <Tr key={b.id} onClick={() => setDetailId(b.id)}>
-                      <Td className="font-mono text-[13px] text-ink-1">{b.paymentRef || "—"}</Td>
-                      <Td>
-                        <span className="font-mono text-[13px] font-semibold text-brand">{b.ticketCode}</span>
-                        <div className="text-xs text-ink-3">{b.paidAt ? fmtDate(b.paidAt) + ", " + fmtTime(b.paidAt) : relativeTime(b.createdAt)}</div>
-                      </Td>
-                      <Td>
-                        <div className="font-medium text-ink-1">{b.passengerName}</div>
-                        <div className="text-xs text-ink-3">{b.passengerPhone}</div>
-                      </Td>
-                      <Td>{b.paymentMethod ? t.payments.counterGateway : "—"}</Td>
-                      <Td>{b.paymentMethod ?? "—"}</Td>
-                      <Td align="right" className="font-semibold text-ink-1 tabular-nums">{formatRs(b.totalAmount)}</Td>
-                      <Td><StatusBadge status={b.paymentStatus} label={t.status[b.paymentStatus]} /></Td>
-                      <Td align="right">
-                        <span onClick={(e) => e.stopPropagation()}>{menu}</span>
-                      </Td>
-                    </Tr>
-                  ) : (
+                  return (
                     <Tr key={b.id} onClick={() => setDetailId(b.id)}>
                       <Td>
                         <span className="font-mono text-[13px] font-semibold text-brand">{b.ticketCode}</span>
@@ -267,7 +217,7 @@ export function BookingsPage({
                         <div className="text-xs text-ink-3">{fmtTime(b.trip.departureAt)}</div>
                       </Td>
                       <Td className="whitespace-nowrap">{b.trip.vehicle.plateNumber}</Td>
-                      <Td className="tabular-nums">{b.seats.map((s) => s.seatNumber).join(", ") || "—"}</Td>
+                      <Td className="tabular-nums">{ticketSeats(b.seats)}</Td>
                       <Td align="right" className="font-semibold text-ink-1 tabular-nums">{formatRs(b.totalAmount)}</Td>
                       <Td><StatusBadge status={b.paymentStatus} label={t.status[b.paymentStatus]} /></Td>
                       <Td><StatusBadge status={st} label={t.status[st]} /></Td>

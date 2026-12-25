@@ -11,6 +11,7 @@ export const publicUserSelect = {
   email: true,
   role: true,
   isActive: true,
+  isSuperAdmin: true,
   createdAt: true,
 } as const;
 

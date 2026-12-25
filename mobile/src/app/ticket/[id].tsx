@@ -1,11 +1,12 @@
 import { Alert, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { Redirect, useLocalSearchParams } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "react-native-qrcode-svg";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { errorMessage, get, post, type Booking } from "@/lib/api";
 import { formatDateTime, formatPhone, placeLabel, rs } from "@/lib/format";
 import { bookingStatus } from "@/lib/booking";
+import { ticketSeats } from "@/lib/seats";
 import { Badge, Button, Card, ErrorBanner, Loading, Row, styles as ui } from "@/components/ui";
 import { colors, fonts, radius, space } from "@/theme";
 
@@ -32,6 +33,8 @@ export default function TicketScreen() {
   }
 
   const status = bookingStatus(b);
+  if (status.key === "pending") return <Redirect href={`/payment/${b.id}`} />;
+  const unpaid = b.paymentStatus === "UNPAID";
   const confirmCancel = () =>
     Alert.alert("Cancel this booking?", "Your seats will be released for other passengers.", [
       { text: "Keep booking", style: "cancel" },
@@ -45,7 +48,7 @@ export default function TicketScreen() {
           <Ionicons name="checkmark-circle" size={28} color={colors.success} />
           <View style={{ flex: 1 }}>
             <Text style={styles.successTitle}>Booking confirmed!</Text>
-            <Text style={{ color: colors.body, fontFamily: fonts.regular, fontSize: 16 }}>Show this QR code to the conductor when boarding.</Text>
+            <Text style={{ color: colors.body, fontFamily: fonts.regular, fontSize: 16 }}>{unpaid ? "Unpaid. Please pay in cash at the counter." : "Show this QR code to the conductor when boarding."}</Text>
           </View>
         </View>
       )}
@@ -70,9 +73,14 @@ export default function TicketScreen() {
         <Row label="Vehicle" value={`${b.trip.vehicle.type} · ${b.trip.vehicle.plateNumber}`} />
         <Row label="Passenger" value={b.passengerName} />
         <Row label="Mobile" value={formatPhone(b.passengerPhone)} />
-        <Row label={b.seats.length === 1 ? "Seat" : "Seats"} value={b.seats.map((s) => s.seatNumber).join(", ") || "—"} />
-        <Row label="Payment" value={b.paymentStatus === "PAID" ? "Paid" : b.paymentStatus === "REFUNDED" ? "Refunded" : "Pay at counter / on board"} />
+        <Row label={b.seats.length === 1 ? "Seat" : "Seats"} value={ticketSeats(b.seats)} />
+        <Row
+          label="Payment"
+          value={unpaid ? "UNPAID · Cash at counter" : [b.paymentStatus, b.paymentMethod === "KHALTI" ? "Khalti" : b.paymentMethod === "CASH" ? "Cash" : b.paymentMethod].filter(Boolean).join(" · ")}
+        />
+        {b.paymentMethod === "KHALTI" && b.paymentRef && <Row label="Khalti reference" value={b.paymentRef} />}
         <Row label="Total" value={rs(b.totalAmount)} strong />
+        {b.status === "CANCELLED" && b.paymentStatus === "PAID" && <Text style={ui.muted}>Your refund is being handled by our office.</Text>}
         {b.cancelReason && <Text style={ui.muted}>{b.cancelReason}</Text>}
       </Card>
 

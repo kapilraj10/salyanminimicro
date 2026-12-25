@@ -2,14 +2,18 @@
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { del, errorMessage, get, patch, post, postForm, put, type Booking, type Route, type Trip, type Vehicle } from "@/lib/api";
+import { del, errorMessage, get, patch, post, postForm, put, type Booking, type Route, type SavedVehicle, type SeatMark, type Trip, type Vehicle } from "@/lib/api";
 import type {
   Activity,
   AdminUser,
   BookingFilters,
   Counter,
   DashboardStats,
+  GatewaySettings,
   Paged,
+  PaymentEvent,
+  PaymentFilters,
+  PaymentList,
   Reports,
   Settings,
   VehicleDetail,
@@ -53,6 +57,14 @@ export const useUsers = (f: { group?: "staff" | "customers"; role?: string; q?: 
 export const useCounters = () => useQuery({ queryKey: ["admin", "counters"], queryFn: () => get<Counter[]>("/counters/all") });
 export const useSettings = () => useQuery({ queryKey: ["admin", "settings"], queryFn: () => get<Settings>("/settings") });
 
+export const usePayments = (f: PaymentFilters) =>
+  useQuery({ queryKey: ["admin", "payments", f], queryFn: () => get<PaymentList>("/payments", clean(f)), placeholderData: keepPreviousData, refetchInterval: 60_000 });
+export const usePaymentHistory = (bookingId: string | null) =>
+  useQuery({ queryKey: ["admin", "payments", "history", bookingId], queryFn: () => get<PaymentEvent[]>(`/payments/bookings/${bookingId}/history`), enabled: !!bookingId });
+// Not refreshed behind the form, so a half-typed change is never replaced.
+export const useGatewaySettings = () =>
+  useQuery({ queryKey: ["admin", "gateway"], queryFn: () => get<GatewaySettings>("/payments/settings"), refetchOnWindowFocus: false, refetchOnReconnect: false, retry: false });
+
 // ---------- mutations ----------
 /**
  * Mutation that shows a toast on success/failure and refreshes the given admin
@@ -78,8 +90,8 @@ export const api = {
   createRoute: (body: unknown) => post<Route>("/routes", body),
   updateRoute: ({ id, ...body }: { id: string } & Record<string, unknown>) => patch<Route>(`/routes/${id}`, body),
   deleteRoute: (id: string) => del<Route>(`/routes/${id}`),
-  createVehicle: (body: unknown) => post<Vehicle>("/vehicles", body),
-  updateVehicle: ({ id, ...body }: { id: string } & Record<string, unknown>) => patch<Vehicle>(`/vehicles/${id}`, body),
+  createVehicle: (body: unknown) => post<SavedVehicle>("/vehicles", body),
+  updateVehicle: ({ id, ...body }: { id: string } & Record<string, unknown>) => patch<SavedVehicle>(`/vehicles/${id}`, body),
   uploadVehicleImage: ({ id, file }: { id: string; file: File }) => {
     const fd = new FormData();
     fd.append("file", file);
@@ -88,9 +100,16 @@ export const api = {
   removeVehicleImage: (id: string) => del<Vehicle>(`/vehicles/${id}/image`),
   createTrip: (body: unknown) => post<Trip>("/trips", body),
   updateTrip: ({ id, ...body }: { id: string } & Record<string, unknown>) => patch<Trip>(`/trips/${id}`, body),
+  markSeats: ({ id, ...body }: { id: string; seatNumbers: number[]; status: SeatMark }) => put<Trip>(`/trips/${id}/seats`, body),
   cancelBooking: ({ id, reason }: { id: string; reason?: string }) => post<Booking>(`/bookings/${id}/cancel`, { reason }),
   setPayment: ({ id, ...body }: { id: string; status: string; method?: string; reference?: string }) =>
     post<Booking>(`/bookings/${id}/payment`, body),
+  verifyPayment: (id: string) => post<{ state: string }>(`/payments/${id}/verify`),
+  reconcilePayments: () => post<{ checked: number; failed: number }>("/payments/reconcile"),
+  refundPayment: ({ id, ...body }: { id: string; reason: string; mobile?: string }) => post<{ status: string }>(`/payments/${id}/refund`, body),
+  resolvePayment: ({ id, note }: { id: string; note: string }) => post<unknown>(`/payments/${id}/resolve`, { note }),
+  saveGateway: (body: unknown) => put<GatewaySettings>("/payments/settings", body),
+  testGateway: () => post<{ environment: GatewaySettings["environment"] }>("/payments/settings/test"),
   createUser: (body: unknown) => post<AdminUser>("/users", body),
   updateUser: ({ id, ...body }: { id: string } & Record<string, unknown>) => patch<AdminUser>(`/users/${id}`, body),
   createCounter: (body: unknown) => post<Counter>("/counters", body),

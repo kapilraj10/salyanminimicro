@@ -75,6 +75,7 @@ export default function AccountScreen() {
             </View>
           </View>
           {user.email && <Row label="Email" value={user.email} />}
+          {user.role === "DRIVER" && <Button title="My Trips" icon="bus-outline" onPress={() => router.push("/driver-trips")} />}
           {user.role === "DRIVER" && <Button title="My Vehicle Documents" icon="documents-outline" onPress={() => router.push("/documents")} />}
           <Button title="Log out" variant="outline" icon="log-out-outline" onPress={confirmLogout} />
         </Card>

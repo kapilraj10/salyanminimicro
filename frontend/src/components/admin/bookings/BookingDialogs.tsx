@@ -1,5 +1,6 @@
 "use client";
 
+import { ticketSeats } from "@/lib/seats";
 import { useState } from "react";
 import Link from "next/link";
 import { Ban, CheckCircle2, Printer, Ticket, Wallet } from "lucide-react";
@@ -14,14 +15,14 @@ import { StatusBadge } from "@/components/admin/ui/badge";
 import { Field, Input, Select, Textarea } from "@/components/admin/ui/form";
 import { BlockSkeleton, ErrorState } from "@/components/admin/ui/states";
 
-const METHODS: PaymentMethod[] = ["CASH", "ESEWA", "KHALTI", "FONEPAY", "CONNECTIPS", "BANK"];
+const METHODS: PaymentMethod[] = ["CASH", "ESEWA", "FONEPAY", "CONNECTIPS", "BANK"];
 
 export function CancelBookingDialog({ booking, onClose }: { booking: Booking | null; onClose: () => void }) {
   const { t } = useAdminT();
   const [reason, setReason] = useState("");
   const cancel = useAdminMutation(api.cancelBooking, {
     success: t.bookings.cancelled,
-    invalidate: [["admin", "bookings"], ["admin", "booking"], ["admin", "trips"]],
+    invalidate: [["admin", "bookings"], ["admin", "booking"], ["admin", "trips"], ["admin", "payments"]],
     onSuccess: () => {
       setReason("");
       onClose();
@@ -58,10 +59,19 @@ function PaymentPanel({ booking }: { booking: Booking }) {
   const [reference, setReference] = useState("");
   const setPayment = useAdminMutation(api.setPayment, {
     success: t.bookings.paymentSaved,
-    invalidate: [["admin", "bookings"], ["admin", "booking"]],
+    invalidate: [["admin", "bookings"], ["admin", "booking"], ["admin", "payments"]],
   });
   const busy = setPayment.isPending;
 
+  // Only a check with Khalti can change these; see the Payments page.
+  if (booking.paymentMethod === "KHALTI") {
+    return (
+      <p className="m-0 text-[13px] text-ink-2">
+        {t.payments.khaltiManaged}{" "}
+        <Link href={`/admin/payments?q=${encodeURIComponent(booking.ticketCode)}`} className="font-semibold text-brand">{t.payments.title}</Link>
+      </p>
+    );
+  }
   if (booking.paymentStatus === "PAID") {
     return (
       <div className="flex flex-wrap items-center gap-2">
@@ -128,9 +138,9 @@ export function BookingDetailDialog({ id, onClose, onCancel }: { id: string | nu
                 <Ban /> {t.bookings.cancelBooking}
               </Button>
             )}
-            <Link href={`/admin/bookings/print?id=${b.id}`} className={buttonClass("secondary")}>
+            {b.status !== "PENDING" && <Link href={`/admin/bookings/print?id=${b.id}`} className={buttonClass("secondary")}>
               <Printer /> {t.bookings.printTicket}
-            </Link>
+            </Link>}
             <Button onClick={onClose}>{t.common.close}</Button>
           </>
         )
@@ -152,7 +162,7 @@ export function BookingDetailDialog({ id, onClose, onCancel }: { id: string | nu
               [t.bookings.route, routeLabel(b.trip.route)],
               [t.bookings.travel, fmtDateTime(b.trip.departureAt)],
               [t.bookings.vehicle, `${b.trip.vehicle.plateNumber}${b.trip.vehicle.driverName ? ` · ${b.trip.vehicle.driverName}` : ""}`],
-              [t.bookings.seats, b.seats.map((s) => s.seatNumber).join(", ") || "—"],
+              [t.bookings.seats, ticketSeats(b.seats)],
               [t.bookings.payment, [t.status[b.paymentStatus], b.paymentMethod, b.paymentRef].filter(Boolean).join(" · ")],
             ].map(([k, v]) => (
               <div key={k}>

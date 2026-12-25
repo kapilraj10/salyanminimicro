@@ -57,6 +57,13 @@ enum BookingStatus {
   CANCELLED
 }
 
+/// Per-trip seat state set by an administrator. Booked seats live in BookingSeat.
+enum SeatMark {
+  RESERVED
+  PACKED
+  UNAVAILABLE
+}
+
 model User {
   assignments DriverAssignment[]
   notices RenewalNotice[]
@@ -68,6 +75,8 @@ model User {
   passwordHash String
   role         Role      @default(CUSTOMER)
   isActive     Boolean   @default(true)
+  /// An ADMIN who may also change payment gateway settings.
+  isSuperAdmin Boolean   @default(false)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   bookings     Booking[]
@@ -111,6 +120,28 @@ model Vehicle {
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
   trips        Trip[]
+  /// Current layout version. Null until first needed: the seatCapacity preset applies.
+  seatLayoutId String?     @unique
+  seatLayout   SeatLayout?  @relation("CurrentLayout", fields: [seatLayoutId], references: [id], onDelete: Restrict)
+  seatLayouts  SeatLayout[] @relation("VehicleLayouts")
+}
+
+/// One immutable layout version. Edits add a version; trips keep pointing at the
+/// version they were sold with, so this row is the trip's layout snapshot.
+model SeatLayout {
+  id          String   @id @default(cuid())
+  vehicleId   String
+  version     Int
+  layout      Json
+  /// Sellable passenger seats (excludes driver, conductor and blocked seats).
+  capacity    Int
+  createdById String?
+  createdAt   DateTime @default(now())
+  vehicle     Vehicle  @relation("VehicleLayouts", fields: [vehicleId], references: [id])
+  currentFor  Vehicle? @relation("CurrentLayout")
+  trips       Trip[]
+
+  @@unique([vehicleId, version])
 }
 
 model Trip {
@@ -126,8 +157,26 @@ model Trip {
   vehicle     Vehicle       @relation(fields: [vehicleId], references: [id])
   bookings    Booking[]
   seats       BookingSeat[]
+  /// Layout snapshot this trip is sold with.
+  seatLayoutId String?
+  seatLayout   SeatLayout?  @relation(fields: [seatLayoutId], references: [id], onDelete: Restrict)
+  seatMarks    TripSeatMark[]
 
   @@index([routeId, departureAt])
+  @@index([vehicleId, departureAt])
+}
+
+/// Seats an administrator has taken off sale for one trip.
+model TripSeatMark {
+  id          String   @id @default(cuid())
+  tripId      String
+  seatNumber  Int
+  mark        SeatMark
+  createdById String?
+  createdAt   DateTime @default(now())
+  trip        Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, seatNumber])
 }
 
 model Booking {
@@ -146,11 +195,86 @@ model Booking {
   paidAt         DateTime?
   cancelReason   String?
   cancelledAt    DateTime?
+  /// When unpaid seats are released: the checkout deadline, or the cash hold limit if one is configured.
+  holdExpiresAt  DateTime?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
   trip           Trip          @relation(fields: [tripId], references: [id])
   user           User?         @relation(fields: [userId], references: [id])
   seats          BookingSeat[]
+  payment        GatewayPayment?
+  paymentEvents  PaymentEvent[]
+
+  @@index([status, holdExpiresAt])
+}
+
+enum GatewayEnvironment {
+  sandbox
+  production
+}
+
+enum GatewayStatus {
+  /// Saved here, not yet accepted by the gateway.
+  CREATED
+  INITIATED
+  PENDING
+  COMPLETED
+  EXPIRED
+  CANCELED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+  /// The gateway answered with a status we do not know. Never treated as paid.
+  UNKNOWN
+}
+
+/// One Khalti checkout. bookingId is unique, so a booking can never be charged through two sessions.
+model GatewayPayment {
+  id                String             @id @default(cuid())
+  bookingId         String             @unique
+  booking           Booking            @relation(fields: [bookingId], references: [id])
+  environment       GatewayEnvironment
+  status            GatewayStatus      @default(CREATED)
+  purchaseOrderId   String             @unique
+  /// Expected amount in paisa, calculated on the server.
+  amount            Int
+  /// Seats that were paid for: [{ seatNumber, seatLabel }]. Kept because BookingSeat rows are deleted on release.
+  seats             Json
+  /// "web" or "app": decides whether the return page offers to open the app.
+  client            String             @default("web")
+  pidx              String?            @unique
+  paymentUrl        String?
+  expiresAt         DateTime?
+  transactionId     String?            @unique
+  /// Set when the system (not a person) released the seats, so a late payment may take them back.
+  autoReleasedAt    DateTime?
+  needsReview       Boolean            @default(false)
+  reviewReason      String?
+  refundRequestedAt DateTime?
+  lastCheckedAt     DateTime?
+  nextCheckAt       DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  events            PaymentEvent[]
+
+  @@index([nextCheckAt])
+  @@index([status, createdAt])
+}
+
+/// Append-only audit trail for cash and gateway payments. A database trigger rejects updates and deletes.
+model PaymentEvent {
+  id        String          @id @default(cuid())
+  bookingId String?
+  booking   Booking?        @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  paymentId String?
+  payment   GatewayPayment? @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  action    String
+  /// Staff member who acted; null for the passenger, the gateway or the background worker.
+  actorId   String?
+  detail    Json
+  createdAt DateTime        @default(now())
+
+  @@index([bookingId, createdAt])
 }
 
 /// One row per occupied seat. The unique (tripId, seatNumber) pair is what
@@ -160,6 +284,8 @@ model BookingSeat {
   bookingId  String
   tripId     String
   seatNumber Int
+  /// Label printed on the ticket when it differs from seatNumber.
+  seatLabel  String?
   booking    Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   trip       Trip    @relation(fields: [tripId], references: [id])
 

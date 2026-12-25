@@ -1,4 +1,5 @@
 import { AxiosError, create } from "axios";
+import type { SeatLayout, SeatOccupancy } from "@/lib/seats";
 import { useAuthStore } from "@/store/auth";
 
 /** Production backend. Override with EXPO_PUBLIC_API_URL in mobile/.env (e.g. a local backend while developing). */
@@ -75,8 +76,13 @@ export type Trip = {
   vehicle: { id: string; plateNumber: string; type: VehicleType; seatCapacity: number; name?: string | null; isAC?: boolean };
   bookedCount: number;
   availableSeats: number;
-  bookedSeats?: number[];
-};
+  layoutVersion?: number;
+  /** Included when a single trip (or a driver's trips) is loaded. */
+  seatLayout?: SeatLayout;
+} & SeatOccupancy;
+
+/** Socket.IO `seats:updated` payload. */
+export type SeatUpdate = SeatOccupancy & { tripId: string; availableSeats: number; layoutVersion: number };
 
 export type Booking = {
   id: string;
@@ -86,9 +92,11 @@ export type Booking = {
   totalAmount: number;
   status: BookingStatus;
   paymentStatus: PaymentStatus;
+  paymentMethod: "CASH" | "KHALTI" | "ESEWA" | "FONEPAY" | "CONNECTIPS" | "BANK" | null;
+  paymentRef: string | null;
   cancelReason: string | null;
   createdAt: string;
-  seats: { seatNumber: number }[];
+  seats: { seatNumber: number; seatLabel?: string | null }[];
   trip: Omit<Trip, "vehicle" | "bookedCount" | "availableSeats"> & {
     vehicle: { plateNumber: string; name?: string | null; type: VehicleType; driverName: string | null; driverPhone: string | null };
   };

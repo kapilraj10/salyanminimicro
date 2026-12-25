@@ -52,8 +52,10 @@ export default function RootLayout() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="documents" options={{ title: "My Vehicle Documents" }} />
+        <Stack.Screen name="driver-trips" options={{ title: "My Trips" }} />
         <Stack.Screen name="search" options={{ title: "Available trips" }} />
         <Stack.Screen name="book/[id]" options={{ title: "Choose seats" }} />
+        <Stack.Screen name="payment/[id]" options={{ title: "Payment" }} />
         <Stack.Screen name="ticket/[id]" options={{ title: "Ticket" }} />
         <Stack.Screen name="login" options={{ title: "Log in", presentation: "modal" }} />
         <Stack.Screen name="register" options={{ title: "Create account", presentation: "modal" }} />

@@ -26,6 +26,7 @@ const updateUserSchema = z.object({
   password: z.string().min(6).optional(),
   role: roleEnum.optional(),
   isActive: z.boolean().optional(),
+  isSuperAdmin: z.boolean().optional(),
 });
 
 export const usersRoutes = Router();
@@ -77,6 +78,16 @@ usersRoutes.patch("/:id", validate({ body: updateUserSchema }), async (req, res)
   if (id === req.user!.sub && (data.role !== undefined || data.isActive !== undefined)) {
     throw new ApiError(400, "You cannot change your own role or status");
   }
+  const [me, target] = await Promise.all([
+    prisma.user.findUnique({ where: { id: req.user!.sub }, select: { isSuperAdmin: true, isActive: true, role: true } }),
+    prisma.user.findUnique({ where: { id }, select: { isSuperAdmin: true } }),
+  ]);
+  const superAdmin = me?.isSuperAdmin && me.isActive && me.role === "ADMIN";
+  // Otherwise an administrator could reset a super admin's password and take over the gateway settings.
+  if ((target?.isSuperAdmin || data.isSuperAdmin !== undefined) && !superAdmin) {
+    throw new ApiError(403, "Only a super administrator can change a super administrator");
+  }
+  if (id === req.user!.sub && data.isSuperAdmin === false) throw new ApiError(400, "You cannot remove your own super admin access");
   const user = await prisma.user.update({
     where: { id },
     data: { ...data, ...(password && { passwordHash: await hashPassword(password) }) },

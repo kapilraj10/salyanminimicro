@@ -1,81 +1,41 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../../config/database";
-import { Prisma } from "../../generated/prisma/client";
+import type { Prisma } from "../../generated/prisma/client";
 import { requireAuth } from "../../middleware/auth.middleware";
 import { requireRole } from "../../middleware/role.middleware";
 import { validate } from "../../middleware/validate.middleware";
-import { emitSeatUpdate } from "../../sockets/seat.socket";
-import { generateTicketCode } from "../../utils/generate-ticket";
 import { ApiError, ok } from "../../utils/response";
-import { nepaliPhone } from "../auth/auth.validation";
+import { cancelBooking, isOpen, recordEvent } from "../payments/payments.service";
+import { loadPaymentConfig } from "../payments/payment-config";
+import { broadcastSeats } from "../trips/seat-state";
 import { nepalDayRange } from "../trips/trips.routes";
-
-const MAX_SEATS_PER_BOOKING = 6;
-
-const createBookingSchema = z.object({
-  tripId: z.string().min(1),
-  seatNumbers: z
-    .array(z.number().int().positive())
-    .min(1, "Choose at least one seat")
-    .max(MAX_SEATS_PER_BOOKING, `At most ${MAX_SEATS_PER_BOOKING} seats per booking`)
-    .refine((s) => new Set(s).size === s.length, "Duplicate seat numbers"),
-  passengerName: z.string().trim().min(2).max(100),
-  passengerPhone: nepaliPhone,
-});
-
-export const bookingInclude = {
-  seats: { select: { seatNumber: true }, orderBy: { seatNumber: "asc" } },
-  trip: {
-    include: {
-      route: true,
-      vehicle: { select: { plateNumber: true, name: true, type: true, driverName: true, driverPhone: true } },
-    },
-  },
-} as const;
-
-async function bookedSeatsFor(tripId: string) {
-  const seats = await prisma.bookingSeat.findMany({ where: { tripId }, select: { seatNumber: true } });
-  return seats.map((s) => s.seatNumber).sort((a, b) => a - b);
-}
+import { inTransaction, lockTrip } from "../vehicles/layout.service";
+import { bookingInclude, createBooking, createBookingSchema, seatConflict, type BookingInput } from "./booking.service";
 
 export const bookingsRoutes = Router();
 bookingsRoutes.use(requireAuth);
 
+// Cash booking: confirmed now, paid at the counter or on board. Khalti bookings start at /payments/khalti/initiate.
 bookingsRoutes.post("/", validate({ body: createBookingSchema }), async (req, res) => {
-  const input = req.body as z.infer<typeof createBookingSchema>;
-  const trip = await prisma.trip.findUnique({ where: { id: input.tripId }, include: { vehicle: true } });
-  if (!trip) throw new ApiError(404, "Trip not found");
-  if (trip.status !== "SCHEDULED" || trip.departureAt <= new Date()) {
-    throw new ApiError(400, "This trip is no longer open for booking");
-  }
-  const invalid = input.seatNumbers.filter((n) => n > trip.vehicle.seatCapacity);
-  if (invalid.length) throw new ApiError(400, `Seat(s) ${invalid.join(", ")} do not exist on this vehicle`);
-
-  let booking;
-  try {
-    booking = await prisma.booking.create({
-      data: {
-        ticketCode: generateTicketCode(),
-        tripId: trip.id,
-        userId: req.user!.sub,
-        passengerName: input.passengerName,
-        passengerPhone: input.passengerPhone,
-        totalAmount: trip.fare * input.seatNumbers.length,
-        status: "CONFIRMED",
-        seats: { create: input.seatNumbers.map((seatNumber) => ({ seatNumber, tripId: trip.id })) },
-      },
-      include: bookingInclude,
+  const input = req.body as BookingInput;
+  const staff = req.user!.role === "ADMIN" || req.user!.role === "COUNTER_STAFF";
+  const { cashEnabled, cashHoldMinutes } = await loadPaymentConfig();
+  if (!staff && !cashEnabled) throw new ApiError(400, "Cash payment is not available. Please pay with Khalti.");
+  // Bookings made by staff are paid across the counter, so only passengers' own bookings expire.
+  const holdExpiresAt = !staff && cashHoldMinutes ? new Date(Date.now() + cashHoldMinutes * 60_000) : null;
+  const booking = await inTransaction(async (tx) => {
+    const created = await createBooking(tx, input, { userId: req.user!.sub, status: "CONFIRMED", paymentMethod: "CASH", holdExpiresAt });
+    await recordEvent(tx, {
+      bookingId: created.id,
+      action: "CASH_BOOKED",
+      actor: staff ? { id: req.user!.sub } : null,
+      detail: { amount: created.totalAmount * 100, holdExpiresAt: holdExpiresAt?.toISOString() ?? null },
     });
-  } catch (err) {
-    // Unique (tripId, seatNumber) violated: someone else took a seat first.
-    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
-      throw new ApiError(409, "One or more of those seats were just booked. Please pick again.");
-    }
-    throw err;
-  }
+    return created;
+  }).catch(seatConflict);
 
-  emitSeatUpdate(trip.id, await bookedSeatsFor(trip.id));
+  await broadcastSeats(input.tripId);
   ok(res, booking, 201);
 });
 
@@ -154,33 +114,49 @@ bookingsRoutes.get("/:id", async (req, res) => {
   ok(res, booking);
 });
 
-// Staff record a payment received (e.g. cash at the counter). Online gateways are not integrated yet.
+// Staff record a payment received, e.g. cash at the counter. Khalti is not accepted here: only a verified lookup can confirm it.
 bookingsRoutes.post(
   "/:id/payment",
   requireRole("ADMIN", "COUNTER_STAFF"),
   validate({
     body: z.object({
       status: z.enum(["PAID", "UNPAID", "REFUNDED"]).default("PAID"),
-      method: z.enum(["CASH", "ESEWA", "KHALTI", "FONEPAY", "CONNECTIPS", "BANK"]).optional(),
+      method: z.enum(["CASH", "ESEWA", "FONEPAY", "CONNECTIPS", "BANK"]).optional(),
       reference: z.string().trim().max(100).optional(),
     }),
   }),
   async (req, res) => {
     const { status, method, reference } = req.body as { status: "PAID" | "UNPAID" | "REFUNDED"; method?: "CASH"; reference?: string };
-    const booking = await prisma.booking.findUnique({ where: { id: req.params.id as string } });
-    if (!booking) throw new ApiError(404, "Booking not found");
+    const id = req.params.id as string;
+    const found = await prisma.booking.findUnique({ where: { id }, select: { tripId: true } });
+    if (!found) throw new ApiError(404, "Booking not found");
     if (status === "PAID" && !method) throw new ApiError(400, "Choose a payment method");
-    if (status === "PAID" && booking.status === "CANCELLED") throw new ApiError(400, "Cannot take payment for a cancelled booking");
-    if (status === "REFUNDED" && booking.paymentStatus !== "PAID") throw new ApiError(400, "Only paid bookings can be refunded");
-    const updated = await prisma.booking.update({
-      where: { id: booking.id },
-      data:
-        status === "PAID"
-          ? { paymentStatus: "PAID", paymentMethod: method, paymentRef: reference || null, paidAt: new Date() }
-          : status === "UNPAID"
-            ? { paymentStatus: "UNPAID", paymentMethod: null, paymentRef: null, paidAt: null }
-            : { paymentStatus: "REFUNDED" },
-      include: bookingInclude,
+    const updated = await inTransaction(async (tx) => {
+      // Same lock as expiry and cancellation, so cash cannot be taken for seats that are being released.
+      await lockTrip(tx, found.tripId);
+      const booking = await tx.booking.findUniqueOrThrow({ where: { id }, include: { payment: true } });
+      if (booking.payment && (isOpen(booking.payment.status) || booking.paymentStatus !== "UNPAID")) {
+        throw new ApiError(400, "This booking is paid through Khalti. Use Payments to verify or refund it.");
+      }
+      if (status === "PAID" && booking.status === "CANCELLED") throw new ApiError(400, "Cannot take payment for a cancelled booking");
+      if (status === "PAID" && booking.paymentStatus === "PAID") throw new ApiError(409, "This booking is already paid");
+      if (status === "REFUNDED" && booking.paymentStatus !== "PAID") throw new ApiError(400, "Only paid bookings can be refunded");
+      await recordEvent(tx, {
+        bookingId: id,
+        action: { PAID: "CASH_COLLECTED", UNPAID: "MARKED_UNPAID", REFUNDED: "CASH_REFUNDED" }[status],
+        actor: { id: req.user!.sub },
+        detail: { from: booking.paymentStatus, to: status, amount: booking.totalAmount * 100, method: method ?? booking.paymentMethod, reference: reference || booking.paymentRef },
+      });
+      return tx.booking.update({
+        where: { id },
+        data:
+          status === "PAID"
+            ? { paymentStatus: "PAID", paymentMethod: method, paymentRef: reference || null, paidAt: new Date(), holdExpiresAt: null }
+            : status === "UNPAID"
+              ? { paymentStatus: "UNPAID", paymentMethod: "CASH", paymentRef: null, paidAt: null }
+              : { paymentStatus: "REFUNDED" },
+        include: bookingInclude,
+      });
     });
     ok(res, updated);
   },
@@ -194,18 +170,7 @@ bookingsRoutes.post("/:id/cancel", validate({ body: z.object({ reason: z.string(
   if (booking.status === "CANCELLED") throw new ApiError(400, "Booking is already cancelled");
   if (!isStaff && booking.trip.departureAt <= new Date()) throw new ApiError(400, "The trip has already departed");
 
-  const [, updated] = await prisma.$transaction([
-    prisma.bookingSeat.deleteMany({ where: { bookingId: booking.id } }),
-    prisma.booking.update({
-      where: { id: booking.id },
-      data: {
-        status: "CANCELLED",
-        cancelledAt: new Date(),
-        cancelReason: (req.body as { reason?: string }).reason || (isStaff && booking.userId !== req.user!.sub ? "Cancelled by staff" : "Cancelled by passenger"),
-      },
-      include: bookingInclude,
-    }),
-  ]);
-  emitSeatUpdate(booking.tripId, await bookedSeatsFor(booking.tripId));
-  ok(res, updated);
+  const own = booking.userId === req.user!.sub;
+  const reason = (req.body as { reason?: string }).reason || (isStaff && !own ? "Cancelled by staff" : "Cancelled by passenger");
+  ok(res, await cancelBooking(booking.id, { reason, staff: isStaff, actor: isStaff ? { id: req.user!.sub } : null }));
 });

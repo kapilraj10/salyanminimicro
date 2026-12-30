@@ -300,7 +300,7 @@ const ne: Dictionary = {
     more: "थप",
     call: "फोन",
     search: "खोज्नुहोस्",
-    footer: "पृष्ठको अन्त्यका लिङ्कहरू",
+    footer: "फुटर लिङ्कहरू",
     login: "लगइन",
     switchLanguage: "भाषा परिवर्तन",
     openMenu: "मेनु खोल्नुहोस्",

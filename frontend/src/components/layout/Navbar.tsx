@@ -62,7 +62,7 @@ function Account() {
   const user = useAuthStore(s => s.user);
   const logout = useAuthStore(s => s.logout);
   const router = useRouter();
-  if (!user) return null;
+  if (!user) return <Link href="/login">{t.nav.login}</Link>;
   return (
     <Disclosure label={t.nav.account}>
       {user.role === "ADMIN" && <Link href="/admin">{t.auth.admin}</Link>}

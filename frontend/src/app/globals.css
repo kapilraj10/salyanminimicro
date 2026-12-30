@@ -2,6 +2,7 @@
 @import "../components/home/home.css";
 @import "../components/layout/public.css";
 @import "../components/shared/SeatMap.css";
+@import "../components/booking/journey.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 

@@ -1,10 +1,15 @@
 "use client";
+import { useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "@/store/language-store";
 import { nepalDay, shortTravelDate } from "@/lib/travel-date";
 
+// A streamed results boundary can hydrate after the footer has populated the date cache.
+// Match the server placeholder until this particular consumer has hydrated.
+const subscribe = () => () => {};
 export function useToday() {
-  return useQuery({
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
+  const { data } = useQuery({
     queryKey: ["nepal-day"],
     queryFn: () => {
       const day = nepalDay();
@@ -15,7 +20,8 @@ export function useToday() {
     staleTime: 0,
     refetchInterval: (query) => query.state.data?.delay ?? false,
     refetchOnWindowFocus: true,
-  }).data?.day;
+  });
+  return ready ? data?.day : undefined;
 }
 
 export function TravelDays({

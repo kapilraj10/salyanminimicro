@@ -6,7 +6,7 @@ export const metadata = { title: "Search trips — Salyan Mini Micro" };
 
 export default function SearchPage() {
   return (
-    <PageShell>
+    <PageShell journey>
       <Suspense>
         <SearchResults />
       </Suspense>

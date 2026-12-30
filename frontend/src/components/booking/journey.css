@@ -1,0 +1,437 @@
+.journey-scroll {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.journey {
+  color: var(--navy-900);
+  flex: 1;
+}
+.journey-heading {
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+.journey-heading header {
+  background: var(--navy-900);
+  color: white;
+}
+.journey-heading header > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 16px;
+}
+.journey-heading header > div > div {
+  flex: 1;
+}
+.journey-heading h1 {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.journey-heading p {
+  color: #dce5f4;
+}
+.journey-heading header a,
+.trip-info button,
+.trip-notice :is(a, button),
+.seat-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  border-radius: var(--control-radius);
+  min-height: 48px;
+  padding: 0 16px;
+  background: var(--navy-700);
+  color: white;
+  font-weight: 700;
+}
+.journey-heading header a:first-child {
+  padding: 0;
+  width: 46px;
+  background: #274679;
+}
+.journey-heading header a:last-child {
+  background: transparent;
+  border: 1px solid #8ea3c7;
+  font-size: 16px;
+  padding: 0 10px;
+}
+.journey-heading > .travel-width {
+  padding-block: 14px;
+}
+.journey .travel-days {
+  max-width: 100%;
+}
+.journey .travel-days button {
+  cursor: pointer;
+}
+.trip-body {
+  padding-block: 20px 40px;
+}
+.trip-notice {
+  padding: 28px 16px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--panel-radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  text-align: center;
+}
+.trip-notice h2 {
+  width: 100%;
+  font-weight: 700;
+  font-size: 20px;
+}
+.trip-list,
+.seat-grid {
+  display: grid;
+  align-items: start;
+  gap: 18px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.trip-card,
+.seat-summary {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--panel-radius);
+  min-width: 0;
+}
+.trip-card[data-open="true"] {
+  border: 2px solid var(--navy-900);
+}
+.trip-info {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+}
+.trip-info time,
+.trip-info strong {
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.trip-info strong {
+  grid-column: 2;
+  grid-row: 1;
+  text-align: right;
+}
+.trip-info h2,
+.seat-guide h3,
+.seat-summary h2 {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.trip-info p,
+.seat-guide p,
+.seat-support {
+  font-size: 16px;
+  color: var(--public-muted);
+}
+.trip-info button[aria-expanded="true"] {
+  justify-self: end;
+  width: 48px;
+  padding: 0;
+  background: var(--tint);
+  color: var(--navy-900);
+}
+.seat-area {
+  display: grid;
+  gap: 18px;
+  padding: 16px 10px;
+  border-top: 1px solid var(--line);
+  grid-template-columns: minmax(0, 1fr);
+}
+.seat-guide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  text-align: center;
+}
+.seat-guide h3,
+.seat-guide p {
+  flex-basis: 100%;
+}
+.seat-guide span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 16px;
+}
+.seat-guide i {
+  height: 24px;
+  width: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  border: 2px solid var(--navy-700);
+  font-weight: 800;
+  font-style: normal;
+}
+.seat-guide span:nth-of-type(2) i {
+  background: var(--amber);
+}
+.seat-guide span:last-of-type i {
+  background: #c3cddf;
+  border-color: transparent;
+}
+.seat-area .smm-map {
+  --max: 56px;
+  --shell: 24px;
+  min-width: 0;
+  color: var(--navy-900);
+}
+.seat-area .smm-bus {
+  background: #eef2f9;
+  padding: 18px 12px;
+  border: 0;
+  border-radius: 34px 34px 18px 18px;
+  box-shadow: none;
+  gap: 12px;
+}
+.seat-area .smm-end,
+.seat-area .smm-seat:before,
+.seat-area .smm-seat:after,
+.seat-area .smm-seat[data-status="available"] small {
+  display: none;
+}
+.seat-area .smm-cab {
+  padding: 0;
+  border: none;
+}
+.seat-area .smm-aisle {
+  visibility: hidden;
+}
+.seat-area .smm-seat {
+  font: 800 18px/1 var(--font-sans);
+  padding: 0;
+  border-radius: 10px;
+  color: var(--navy-900);
+  height: var(--seat);
+}
+.seat-area .smm-seat svg {
+  height: 26px;
+  width: 26px;
+}
+.seat-area .smm-seat em {
+  font-size: 14px;
+}
+.seat-area button.smm-seat {
+  background: white;
+  border: 2px solid var(--navy-700);
+}
+.seat-area button.smm-seat[data-status="selected"] {
+  background: var(--amber);
+  border-color: var(--navy-900);
+}
+.seat-area button.smm-seat:disabled {
+  background: #c3cddf;
+  border-color: transparent;
+  color: #394760;
+  cursor: not-allowed;
+}
+.seat-area button.smm-seat:disabled strong {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.seat-area .smm-seat small {
+  font-size: 14px;
+  position: absolute;
+  right: 2px;
+  top: 1px;
+}
+.seat-area .smm-seat[data-long="true"] strong {
+  font-size: 14px;
+}
+.seat-passenger {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px 20px;
+  min-width: 0;
+}
+.seat-passenger legend {
+  font-weight: 800;
+  font-size: 19px;
+}
+.seat-passenger input {
+  border-color: var(--field-border);
+}
+.seat-summary {
+  padding: 12px 16px;
+  display: grid;
+  gap: 8px;
+}
+.seat-cost,
+.seat-cost > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.seat-cost strong {
+  white-space: nowrap;
+  font-weight: 800;
+  font-size: 21px;
+}
+.seat-action,
+.journey .seat-action:hover {
+  background: var(--amber);
+  color: var(--navy-900);
+  min-height: var(--main-button-height);
+  font-size: 18px;
+}
+.seat-action:disabled {
+  background: var(--tint);
+  color: var(--public-muted);
+  cursor: default;
+}
+.seat-support a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: underline;
+  font-weight: 700;
+}
+@media (max-width: 1023px) {
+  .journey-scroll:has(.seat-summary) {
+    flex: none;
+    height: calc(100dvh - var(--dock) - var(--summary-height, 120px));
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .seat-summary {
+    position: fixed;
+    inset: auto 0 var(--dock);
+    z-index: 20;
+    border-radius: 0;
+    max-height: 42dvh;
+    overflow: auto;
+  }
+  .seat-summary h2,
+  .seat-itinerary,
+  .seat-support {
+    display: none;
+  }
+}
+@media (max-width: 679px) {
+  .seat-area .smm-map {
+    --max: 48px;
+  }
+  .seat-area .smm-bus {
+    gap: 8px;
+    padding-block: 12px;
+  }
+  .seat-area {
+    padding-block: 12px;
+  }
+  .trip-info {
+    padding: 12px;
+    gap: 8px;
+  }
+  .trip-body {
+    padding-top: 14px;
+  }
+}
+@media (min-width: 680px) {
+  .journey-heading h1 {
+    font-size: 30px;
+  }
+  .journey-heading header > div {
+    padding-block: 20px;
+    gap: 20px;
+  }
+  .journey-heading header a:last-child {
+    padding: 0 20px;
+    font-size: 17px;
+  }
+  .trip-info {
+    display: flex;
+    gap: 20px;
+    padding: 24px;
+  }
+  .trip-info time {
+    font-size: 30px;
+  }
+  .trip-info strong {
+    font-size: 26px;
+  }
+  .trip-info > div {
+    flex: 1;
+  }
+  .seat-area {
+    grid-template-columns: minmax(0, 360px) minmax(170px, 1fr);
+    gap: 24px;
+    padding: 24px;
+  }
+  .seat-guide {
+    align-items: start;
+    flex-direction: column;
+    justify-content: start;
+    text-align: left;
+    gap: 14px;
+  }
+  .seat-guide h3,
+  .seat-guide p {
+    flex-basis: auto;
+  }
+  .seat-passenger {
+    grid-template-columns: 1fr 1fr;
+    padding: 16px 24px 24px;
+  }
+}
+@media (min-width: 1024px) {
+  .trip-body {
+    padding-block: 32px 64px;
+  }
+  .seat-grid {
+    grid-template-columns: minmax(0, 1fr) 310px;
+    gap: 28px;
+  }
+  .seat-summary {
+    position: sticky;
+    top: 20px;
+    padding: 24px;
+    gap: 20px;
+  }
+  .seat-cost {
+    display: grid;
+    grid-template-columns: 1fr;
+    border-top: 1px solid var(--line);
+    padding-top: 18px;
+  }
+  .seat-cost strong {
+    font-size: 26px;
+  }
+  .seat-support {
+    text-align: center;
+  }
+}
+
+.seat-summary [role="alert"] button {
+  cursor: pointer;
+  min-height: 44px;
+  text-decoration: underline;
+}
+.journey .trip-notice:only-child {
+  margin-block: 24px;
+}
+.journey button:focus-visible {
+  outline: 3px solid var(--navy-700);
+  outline-offset: 2px;
+}

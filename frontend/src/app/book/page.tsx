@@ -6,7 +6,7 @@ export const metadata = { title: "Choose seats — Salyan Mini Micro" };
 
 export default function BookPage() {
   return (
-    <PageShell>
+    <PageShell journey>
       <Suspense>
         <BookTrip />
       </Suspense>

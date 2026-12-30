@@ -10,7 +10,7 @@ import { formatPhone, localizeDigits } from "@/lib/format";
 import { useLanguageStore, useTranslation } from "@/store/language-store";
 import { useAuthStore } from "@/store/auth-store";
 
-export function PublicLinks() {
+function PublicLinks() {
   const { t } = useTranslation();
   return <>
     <Link href="/#routes">{t.nav.routes}</Link>
@@ -57,7 +57,7 @@ function Disclosure({ label, children, mobile = false }: {
   );
 }
 
-function Account() {
+export function Account() {
   const { t } = useTranslation();
   const user = useAuthStore(s => s.user);
   const logout = useAuthStore(s => s.logout);
@@ -71,10 +71,19 @@ function Account() {
   );
 }
 
-export function Navbar() {
+export function LanguageButton() {
   const { t, language } = useTranslation();
   const toggle = useLanguageStore(s => s.toggleLanguage);
   const ne = language === "ne";
+  return (
+    <button className="public-language" onClick={toggle} aria-label={t.nav.switchLanguage}>
+      <span lang={ne ? "en" : "ne"}>{ne ? "English" : "नेपाली"}</span>
+    </button>
+  );
+}
+
+export function Navbar() {
+  const { t, language } = useTranslation();
   return (
     <header className="public-header">
       <div className="public-inner">
@@ -87,9 +96,7 @@ export function Navbar() {
           <Link href="/#contact">{t.nav.help}</Link>
           <Account />
         </nav>
-        <button className="public-language" onClick={toggle} aria-label={t.nav.switchLanguage}>
-          <span lang={ne ? "en" : "ne"}>{ne ? "English" : "नेपाली"}</span>
-        </button>
+        <LanguageButton />
         <a className="public-phone" href={CONTACT.phoneHref}>
           <Phone aria-hidden size={18} />{localizeDigits(formatPhone(CONTACT.phone), language)}
         </a>

@@ -72,10 +72,56 @@
 }
 
 .public-footer { margin-top: auto; color: #dce5f4; background: var(--navy-900); }
-.public-footer .public-inner { flex-wrap: wrap; gap: 16px 48px; padding-block: 40px; }
-.public-footer strong { display: block; font-size: 21px; color: white; }
-.public-footer nav { display: flex; flex-wrap: wrap; gap: 0 28px; }
-.public-footer a { text-decoration: underline; color: white; }
+.footer-road { height: 4px; background: repeating-linear-gradient(90deg, var(--amber) 0 44px, transparent 44px 74px); }
+.public-footer .public-inner {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px 16px;
+  padding-block: 32px 24px;
+}
+.footer-brand, .footer-contact, .footer-bottom { grid-column: 1/-1; }
+.footer-brand { display: flex; align-items: center; gap: 14px; font-size: 16px; }
+.footer-brand img { flex: none; width: 56px; height: 56px; border-radius: 50%; background: white; }
+.footer-brand strong { display: block; font-size: 22px; font-weight: 800; color: white; }
+.public-footer h2 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+.public-footer nav { display: flex; flex-direction: column; align-items: flex-start; }
+.public-footer :is(a, button) { color: white; text-decoration: none; min-width: 44px; }
+.public-footer nav > a { justify-content: flex-start; }
+.public-footer :is(a, button):is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
+.public-footer .public-menu { top: auto; bottom: 100%; right: auto; left: 0; width: min(200px, 44vw); }
+.public-footer .public-menu :is(a, button) { color: var(--navy-900); }
+.footer-contact { grid-row: 2; }
+.footer-contact p { margin: 0 0 10px; color: white; font-weight: 700; }
+.footer-contact .footer-phone {
+  width: 100%;
+  padding-inline: 20px;
+  min-height: var(--main-button-height);
+  background: var(--amber);
+  color: var(--navy-900);
+  border-radius: var(--control-radius);
+  font-size: 22px;
+  font-weight: 800;
+}
+.footer-bottom {
+  border-top: 1px solid #35568f;
+  padding-top: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 16px;
+}
+@media (min-width: 1024px) {
+  .public-footer .public-inner {
+    grid-template-columns: 1.6fr 1fr 1fr auto;
+    gap: 32px;
+    padding-block: 56px 40px;
+  }
+  .footer-brand, .footer-contact { grid-area: auto; }
+  .footer-brand { flex-direction: column; align-items: flex-start; }
+  .footer-contact .footer-phone { margin-top: 6px; }
+}
 
 .public-dock {
   position: fixed;

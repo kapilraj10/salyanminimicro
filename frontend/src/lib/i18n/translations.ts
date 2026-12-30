@@ -123,6 +123,8 @@ const en = {
     faq: "Frequently asked questions",
   },
   footer: {
+    travel: "Travel",
+    callCounter: "Call the counter",
     committee: "Transport Entrepreneurs Committee, Salyan",
     regNo: "Reg. No. [registration number]",
     links: "Links",
@@ -371,6 +373,8 @@ const ne: Dictionary = {
     faq: "बारम्बार सोधिने प्रश्न",
   },
   footer: {
+    travel: "यात्रा",
+    callCounter: "काउन्टरमा फोन गर्नुहोस्",
     committee: "यातायात व्यवसायी समिति, सल्यान",
     regNo: "दर्ता नं. [दर्ता नम्बर]",
     links: "लिङ्कहरू",

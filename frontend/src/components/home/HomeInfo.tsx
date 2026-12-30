@@ -121,7 +121,7 @@ export function HomeHelp() {
         </p>
         <Call className="travel-primary" />
       </div>
-      <div aria-label={t.help.faq} role="group">
+      <div id="faq" aria-label={t.help.faq} role="group">
         {questions.map(([q, a], i) => (
           <details key={i} open={i === 0}>
             <summary>

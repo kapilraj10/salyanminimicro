@@ -98,7 +98,7 @@ export function SearchForm() {
             <>
               {t.routes.empty} <Call />
             </>
-          ) : null}
+          ) : !pair.from || !pair.to ? t.search.differentPlaces : null}
           {routes.length > 0 &&
             pair.from &&
             pair.to &&

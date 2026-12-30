@@ -58,7 +58,7 @@
 
 .public-header a, .public-dock a { color: inherit; }
 .public-header nav > a { min-width: 44px; }
-.public-dock :is(a, button), .public-credit a { font-size: inherit; }
+.public-dock :is(a, button) { font-size: inherit; }
 .public-header { background: var(--hero); color: white; }
 .public-header .public-brand { gap: 10px; margin-right: auto; line-height: 1.2; }
 .public-brand strong { font-size: 19px; font-weight: 800; }
@@ -76,8 +76,6 @@
 .public-footer strong { display: block; font-size: 21px; color: white; }
 .public-footer nav { display: flex; flex-wrap: wrap; gap: 0 28px; }
 .public-footer a { text-decoration: underline; color: white; }
-.public-credit { width: 100%; font-size: 14px; }
-.public-footer .public-credit a { white-space: normal; }
 
 .public-dock {
   position: fixed;

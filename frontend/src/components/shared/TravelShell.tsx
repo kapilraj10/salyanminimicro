@@ -17,7 +17,7 @@ export function TravelShell({children}: {children:React.ReactNode}) {
     <div className="public-shell">
       <Navbar />
       <main className="traveller">{children}</main>
-      <Footer photoCredit />
+      <Footer />
       <BottomBar />
     </div>
   );

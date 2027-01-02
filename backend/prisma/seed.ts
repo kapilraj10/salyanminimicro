@@ -13,7 +13,7 @@ async function main() {
   });
   console.log(`Admin ready: phone ${phone}`);
 
-  // Sample routes and buses are for local development only, unless explicitly requested.
+  // Sample routes and vehicles are for local development only, unless explicitly requested.
   if (process.env.NODE_ENV === "production" && process.env.SEED_SAMPLE_DATA !== "true") {
     console.log("Production: skipping sample routes and vehicles (set SEED_SAMPLE_DATA=true to include them)");
     return;

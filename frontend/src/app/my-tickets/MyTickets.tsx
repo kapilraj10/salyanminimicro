@@ -55,7 +55,7 @@ function TicketList() {
                 </span>
                 <span className="text-body">{formatDateTime(b.trip.departureAt)}</span>
                 <span className="text-base text-subtle">
-                  {b.trip.vehicle.type} · {b.trip.vehicle.plateNumber}
+                  {t.vehicles.types[b.trip.vehicle.type] || b.trip.vehicle.type} · {b.trip.vehicle.plateNumber}
                 </span>
                 <span className="text-base text-body">
                   {b.passengerName} · {t.booking.seats}: {n(ticketSeats(b.seats))}

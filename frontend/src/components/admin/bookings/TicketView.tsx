@@ -25,7 +25,7 @@ export function TicketView({ booking, company }: { booking: Booking; company: st
         <Bus className="size-6" aria-hidden="true" />
         <div className="min-w-[120px] flex-1 leading-tight">
           <p className="m-0 font-bold">{company}</p>
-          <p className="m-0 text-xs opacity-80">Bus ticket</p>
+          <p className="m-0 text-xs opacity-80">Vehicle ticket</p>
         </div>
         <span className="ml-auto rounded-md bg-white/15 px-2 py-1 text-xs font-bold print:border print:border-ink-1">{b.status}</span>
       </div>

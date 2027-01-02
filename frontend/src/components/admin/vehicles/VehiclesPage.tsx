@@ -24,7 +24,8 @@ import { SeatBuilder } from "./SeatBuilder";
 import { capacityOf } from "@/lib/seats";
 import { generateLayout, problemsOf } from "@/lib/seat-builder";
 
-const TYPES: VehicleType[] = ["MICRO", "MINI", "HIACE", "BUS"];
+// Small vehicles only. BUS stays valid in the data so older records can still be edited.
+const TYPES: VehicleType[] = ["MICRO", "MINI", "HIACE"];
 const FUELS: FuelType[] = ["DIESEL", "PETROL", "EV"];
 const phone = z.union([z.literal(""), z.string().trim().regex(/^\+?\d{7,15}$/, "Invalid phone")]);
 
@@ -181,7 +182,7 @@ function VehicleForm({ vehicle, onDone }: { vehicle: Vehicle | null; onDone: () 
           <Input id="v-name" placeholder="Hiace AC 01" {...register("name")} />
         </Field>
         <Field label={V.type} htmlFor="v-type">
-          <Select id="v-type" {...register("type")}>{TYPES.map((x) => <option key={x}>{x}</option>)}</Select>
+          <Select id="v-type" {...register("type")}>{(vehicle?.type === "BUS" ? [...TYPES, "BUS"] : TYPES).map((x) => <option key={x}>{x}</option>)}</Select>
         </Field>
         <Field label={V.seats} htmlFor="v-seats" hint={t.seatBuilder.capacityHint}>
           <Input id="v-seats" readOnly value={capacityOf(layout)} className="bg-canvas" />

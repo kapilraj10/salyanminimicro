@@ -48,7 +48,7 @@ export default function SearchScreen() {
       </View>
 
       {isLoading ? (
-        <Loading label="Finding buses…" />
+        <Loading label="Finding vehicles…" />
       ) : (
         <FlatList
           data={data ?? []}
@@ -65,7 +65,7 @@ export default function SearchScreen() {
             error ? undefined : (
               <EmptyState
                 icon="bus-outline"
-                title="No buses on this day"
+                title="No vehicles on this day"
                 message="Try the next day, or call the counter for more departures."
               />
             )

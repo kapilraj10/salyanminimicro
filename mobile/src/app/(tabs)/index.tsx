@@ -79,7 +79,7 @@ export default function HomeScreen() {
         <Text style={styles.brand}>Salyan Mini Micro</Text>
       </View>
         <Text style={styles.heroTitle}>{user ? `Namaste, ${user.name.split(" ")[0]}!` : "Choose your seat from home"}</Text>
-        <Text style={styles.heroSub}>Book mini and micro bus tickets and get a QR ticket on your phone.</Text>
+        <Text style={styles.heroSub}>Book mini and micro tickets and get a QR ticket on your phone.</Text>
       </View>
 
       <View style={{ paddingHorizontal: space.lg, marginTop: -space.xl, gap: space.lg }}>
@@ -147,7 +147,7 @@ export default function HomeScreen() {
           </View>
 
           <ErrorBanner message={error ?? (places.error ? errorMessage(places.error) : null)} />
-          <Button title="Search buses" icon="search" variant="primary" onPress={() => search()} />
+          <Button title="Search vehicles" icon="search" variant="primary" onPress={() => search()} />
         </Card>
 
         <Text style={ui.h2}>Popular routes</Text>

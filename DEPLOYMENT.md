@@ -141,7 +141,7 @@ npm run db:seed        # creates the admin from ADMIN_PHONE / ADMIN_PASSWORD
 cd ..
 ```
 
-(Set `SEED_SAMPLE_DATA=true` once if you also want the sample routes and buses.)
+(Set `SEED_SAMPLE_DATA=true` once if you also want the sample routes and vehicles.)
 
 Make PM2 start automatically after a reboot:
 

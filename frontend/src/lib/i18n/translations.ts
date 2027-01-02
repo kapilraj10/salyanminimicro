@@ -50,7 +50,7 @@ const en = {
     srinagar: "Srinagar",
   } satisfies Record<PlaceKey | "salyan (khalanga)" | "surkhet" | "surkhet (birendranagar)", string>,
   hero: {
-    title: "Book your bus from home",
+    title: "Book your vehicle seat from home",
     description: "Choose your route, travel date and seat. Get your QR ticket on your phone.",
   },
   search: {
@@ -102,10 +102,10 @@ const en = {
     ac: "AC",
     nonAc: "Non-AC",
     ev: "Electric",
-    types: { MICRO: "Micro bus", MINI: "Mini bus", HIACE: "Hiace", BUS: "Bus" } as Record<string, string>,
+    types: { MICRO: "Micro", MINI: "Mini", HIACE: "Hiace", BUS: "Vehicle" } as Record<string, string>,
     items: [
-      { name: "Micro Bus (AC)", tags: ["AC", "Charging port"] },
-      { name: "Mini Bus", tags: ["Normal", "Luggage space"] },
+      { name: "Micro (AC)", tags: ["AC", "Charging port"] },
+      { name: "Mini", tags: ["Normal", "Luggage space"] },
       { name: "EV Micro", tags: ["EV", "AC"] },
     ],
   },
@@ -316,7 +316,7 @@ const ne: Dictionary = {
     srinagar: "श्रीनगर",
   },
   hero: {
-    title: "घरबाटै बसको टिकट काट्नुहोस्",
+    title: "घरबाटै गाडीको टिकट काट्नुहोस्",
     description: "रुट, यात्रा मिति र सिट छान्नुहोस्। मोबाइलमै QR टिकट पाउनुहोस्।",
   },
   search: {
@@ -368,10 +368,10 @@ const ne: Dictionary = {
     ac: "AC",
     nonAc: "Non-AC",
     ev: "विद्युतीय",
-    types: { MICRO: "माइक्रो बस", MINI: "मिनी बस", HIACE: "हायस", BUS: "बस" },
+    types: { MICRO: "माइक्रो गाडी", MINI: "मिनी गाडी", HIACE: "हायस", BUS: "गाडी" },
     items: [
-      { name: "माइक्रो बस (AC)", tags: ["AC", "चार्जिङ पोर्ट"] },
-      { name: "मिनी बस", tags: ["Normal", "सामान राख्ने ठाउँ"] },
+      { name: "माइक्रो गाडी (AC)", tags: ["AC", "चार्जिङ पोर्ट"] },
+      { name: "मिनी गाडी", tags: ["Normal", "सामान राख्ने ठाउँ"] },
       { name: "EV माइक्रो", tags: ["EV", "AC"] },
     ],
   },

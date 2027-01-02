@@ -230,7 +230,7 @@ export function GalleryPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-[13px] text-sky-900">
         <span className="flex items-center gap-2">
           <Bus className="size-4 shrink-0" aria-hidden="true" />
-          Photos for “Our vehicles” are set on each bus in Vehicles / Buses.
+          Photos for “Our vehicles” are set on each vehicle in Vehicles.
         </span>
         <Link href="/admin/vehicles" className={buttonClass("secondary", "sm")}>{t.nav.vehicles}</Link>
       </div>

@@ -4,7 +4,7 @@ The homepage uses the following labels, including the approved route and booking
 
 | English | Nepali |
 |---|---|
-| Book your bus from home | घरबाटै बसको टिकट काट्नुहोस् |
+| Book your vehicle seat from home | घरबाटै गाडीको टिकट काट्नुहोस् |
 | Choose your route, travel date and seat. Get your QR ticket on your phone. | रुट, यात्रा मिति र सिट छान्नुहोस्। मोबाइलमै QR टिकट पाउनुहोस्। |
 | Choose city | ठाउँ छान्नुहोस् |
 | Choose two different places | फरक-फरक ठाउँ छान्नुहोस् |

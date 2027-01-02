@@ -15,7 +15,7 @@ cd backend
 cp .env.example .env          # then set DATABASE_URL and a long JWT_SECRET
 npm install
 npx prisma migrate dev        # creates tables
-npm run db:seed               # admin account + sample routes and buses
+npm run db:seed               # admin account + sample routes and vehicles
 npm run dev
 
 # 2. Frontend (new terminal)
